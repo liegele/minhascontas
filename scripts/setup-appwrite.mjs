@@ -1,11 +1,11 @@
 #!/usr/bin/env node
 /**
- * Idempotent Appwrite Cloud setup script for Minhas Contas.
+ * Idempotent Appwrite Cloud TablesDB setup script for Minhas Contas.
  * Works both for a dedicated project or sharing an existing Free-plan project/database
  * using table prefixes (e.g. mc_categories, mc_expenses, mc_recurring_expenses).
  *
  * Usage (sharing an existing Appwrite project/database):
- *   APPWRITE_ENDPOINT=https://cloud.appwrite.io/v1 \
+ *   APPWRITE_ENDPOINT=https://nyc.cloud.appwrite.io/v1 \
  *   APPWRITE_PROJECT_ID=your_project_id \
  *   APPWRITE_DATABASE_ID=your_existing_database_id \
  *   APPWRITE_TABLE_PREFIX=mc_ \
@@ -33,7 +33,7 @@ if (!PROJECT_ID || !API_KEY) {
   console.error(
     'Defina APPWRITE_PROJECT_ID e APPWRITE_API_KEY antes de executar.\n' +
       'Exemplo (reaproveitando projeto/database existente):\n' +
-      '  APPWRITE_ENDPOINT=https://cloud.appwrite.io/v1 \\\n' +
+      '  APPWRITE_ENDPOINT=https://nyc.cloud.appwrite.io/v1 \\\n' +
       '  APPWRITE_PROJECT_ID=... \\\n' +
       '  APPWRITE_DATABASE_ID=... \\\n' +
       '  APPWRITE_TABLE_PREFIX=mc_ \\\n' +
@@ -77,69 +77,67 @@ async function request(path, method, body) {
 }
 
 async function ensureDatabase() {
-  // Check GET first to avoid hitting Free-plan 1-database-limit errors on POST when reusing an existing DB.
-  const check = await rawRequest(`/databases/${DATABASE_ID}`, 'GET');
+  const check = await rawRequest(`/tablesdb/${DATABASE_ID}`, 'GET');
   if (check.ok) {
-    console.log(`✓ Reutilizando database existente '${DATABASE_ID}' (${check.data.name || DATABASE_ID})`);
+    console.log(
+      `✓ Reutilizando database existente '${DATABASE_ID}' (${check.data.name || DATABASE_ID})`,
+    );
     return;
   }
   if (check.status !== 404) {
     throw new Error(
-      `GET /databases/${DATABASE_ID} -> ${check.status}: ${check.data.message || 'Erro ao verificar database'}`,
+      `GET /tablesdb/${DATABASE_ID} -> ${check.status}: ${check.data.message || 'Erro ao verificar database'}`,
     );
   }
 
-  await request('/databases', 'POST', {
+  await request('/tablesdb', 'POST', {
     databaseId: DATABASE_ID,
     name: 'Minhas Contas',
   });
   console.log(`✓ Database '${DATABASE_ID}' criado`);
 }
 
-async function ensureCollection(collectionId, name) {
-  const check = await rawRequest(`/databases/${DATABASE_ID}/collections/${collectionId}`, 'GET');
+async function ensureTable(tableId, name) {
+  const check = await rawRequest(`/tablesdb/${DATABASE_ID}/tables/${tableId}`, 'GET');
   if (check.ok) {
-    console.log(`✓ Tabela '${collectionId}' já existe`);
+    console.log(`✓ Tabela '${tableId}' já existe`);
     return;
   }
   if (check.status !== 404) {
     throw new Error(
-      `GET collection '${collectionId}' -> ${check.status}: ${check.data.message || 'Erro'}`,
+      `GET table '${tableId}' -> ${check.status}: ${check.data.message || 'Erro'}`,
     );
   }
 
-  await request(`/databases/${DATABASE_ID}/collections`, 'POST', {
-    collectionId,
+  await request(`/tablesdb/${DATABASE_ID}/tables`, 'POST', {
+    tableId,
     name,
     permissions: ['create("users")'],
-    documentSecurity: true,
+    rowSecurity: true,
     enabled: true,
   });
-  console.log(`✓ Tabela '${collectionId}' criada (Row/Document Security ativo)`);
+  console.log(`✓ Tabela '${tableId}' criada (Row Security ativo)`);
 }
 
-async function ensureAttribute(collectionId, type, payload) {
+async function ensureColumn(tableId, type, payload) {
   const res = await request(
-    `/databases/${DATABASE_ID}/collections/${collectionId}/attributes/${type}`,
+    `/tablesdb/${DATABASE_ID}/tables/${tableId}/columns/${type}`,
     'POST',
     payload,
   );
   console.log(
     res.alreadyExists
-      ? `  • ${collectionId}.${payload.key} (já existe)`
-      : `  + ${collectionId}.${payload.key} (${type})`,
+      ? `  • ${tableId}.${payload.key} (já existe)`
+      : `  + ${tableId}.${payload.key} (${type})`,
   );
 }
 
-async function waitForAttributesReady(collectionId, keys, timeoutMs = 20000) {
+async function waitForColumnsReady(tableId, keys, timeoutMs = 25000) {
   const started = Date.now();
   while (Date.now() - started < timeoutMs) {
-    const res = await rawRequest(
-      `/databases/${DATABASE_ID}/collections/${collectionId}/attributes`,
-      'GET',
-    );
-    if (res.ok && Array.isArray(res.data.attributes)) {
-      const statusMap = new Map(res.data.attributes.map((a) => [a.key, a.status]));
+    const res = await rawRequest(`/tablesdb/${DATABASE_ID}/tables/${tableId}/columns`, 'GET');
+    if (res.ok && Array.isArray(res.data.columns)) {
+      const statusMap = new Map(res.data.columns.map((c) => [c.key, c.status]));
       const allReady = keys.every((k) => statusMap.get(k) === 'available');
       if (allReady) return;
     }
@@ -147,22 +145,22 @@ async function waitForAttributesReady(collectionId, keys, timeoutMs = 20000) {
   }
 }
 
-async function ensureIndex(collectionId, key, attributes, orders) {
-  const res = await request(`/databases/${DATABASE_ID}/collections/${collectionId}/indexes`, 'POST', {
+async function ensureIndex(tableId, key, columns, orders) {
+  const res = await request(`/tablesdb/${DATABASE_ID}/tables/${tableId}/indexes`, 'POST', {
     key,
     type: 'key',
-    attributes,
+    columns,
     orders,
   });
   console.log(
     res.alreadyExists
-      ? `  • index ${collectionId}.${key} (já existe)`
-      : `  + index ${collectionId}.${key}`,
+      ? `  • index ${tableId}.${key} (já existe)`
+      : `  + index ${tableId}.${key}`,
   );
 }
 
 async function main() {
-  console.log(`Configurando Appwrite em ${ENDPOINT}`);
+  console.log(`Configurando Appwrite TablesDB em ${ENDPOINT}`);
   console.log(`Projeto: ${PROJECT_ID} | Database: ${DATABASE_ID}`);
   console.log(
     `Tabelas: ${CATEGORIES_TABLE_ID}, ${RECURRING_TABLE_ID}, ${EXPENSES_TABLE_ID}\n`,
@@ -171,46 +169,46 @@ async function main() {
   await ensureDatabase();
 
   // 1. categories
-  await ensureCollection(CATEGORIES_TABLE_ID, 'Minhas Contas - Categories');
-  await ensureAttribute(CATEGORIES_TABLE_ID, 'string', { key: 'name', size: 64, required: true });
-  await ensureAttribute(CATEGORIES_TABLE_ID, 'string', { key: 'color', size: 16, required: true });
-  await ensureAttribute(CATEGORIES_TABLE_ID, 'string', { key: 'icon', size: 32, required: true });
-  await ensureAttribute(CATEGORIES_TABLE_ID, 'integer', { key: 'order', required: true });
-  await ensureAttribute(CATEGORIES_TABLE_ID, 'string', { key: 'createdAt', size: 40, required: true });
-  await ensureAttribute(CATEGORIES_TABLE_ID, 'string', { key: 'updatedAt', size: 40, required: true });
-  await ensureAttribute(CATEGORIES_TABLE_ID, 'string', { key: 'deletedAt', size: 40, required: false });
+  await ensureTable(CATEGORIES_TABLE_ID, 'Minhas Contas - Categories');
+  await ensureColumn(CATEGORIES_TABLE_ID, 'varchar', { key: 'name', size: 64, required: true });
+  await ensureColumn(CATEGORIES_TABLE_ID, 'varchar', { key: 'color', size: 16, required: true });
+  await ensureColumn(CATEGORIES_TABLE_ID, 'varchar', { key: 'icon', size: 32, required: true });
+  await ensureColumn(CATEGORIES_TABLE_ID, 'integer', { key: 'order', required: true });
+  await ensureColumn(CATEGORIES_TABLE_ID, 'varchar', { key: 'createdAt', size: 40, required: true });
+  await ensureColumn(CATEGORIES_TABLE_ID, 'varchar', { key: 'updatedAt', size: 40, required: true });
+  await ensureColumn(CATEGORIES_TABLE_ID, 'varchar', { key: 'deletedAt', size: 40, required: false });
 
   // 2. recurring_expenses
-  await ensureCollection(RECURRING_TABLE_ID, 'Minhas Contas - Recurring Expenses');
-  await ensureAttribute(RECURRING_TABLE_ID, 'integer', { key: 'amountCents', required: true });
-  await ensureAttribute(RECURRING_TABLE_ID, 'string', { key: 'description', size: 120, required: true });
-  await ensureAttribute(RECURRING_TABLE_ID, 'string', { key: 'categoryId', size: 36, required: true });
-  await ensureAttribute(RECURRING_TABLE_ID, 'integer', { key: 'dayOfMonth', required: true, min: 1, max: 31 });
-  await ensureAttribute(RECURRING_TABLE_ID, 'string', { key: 'startMonthKey', size: 7, required: true });
-  await ensureAttribute(RECURRING_TABLE_ID, 'string', { key: 'endMonthKey', size: 7, required: false });
-  await ensureAttribute(RECURRING_TABLE_ID, 'integer', { key: 'totalInstallments', required: false });
-  await ensureAttribute(RECURRING_TABLE_ID, 'boolean', { key: 'active', required: true });
-  await ensureAttribute(RECURRING_TABLE_ID, 'string', { key: 'createdAt', size: 40, required: true });
-  await ensureAttribute(RECURRING_TABLE_ID, 'string', { key: 'updatedAt', size: 40, required: true });
-  await ensureAttribute(RECURRING_TABLE_ID, 'string', { key: 'deletedAt', size: 40, required: false });
+  await ensureTable(RECURRING_TABLE_ID, 'Minhas Contas - Recurring Expenses');
+  await ensureColumn(RECURRING_TABLE_ID, 'integer', { key: 'amountCents', required: true });
+  await ensureColumn(RECURRING_TABLE_ID, 'varchar', { key: 'description', size: 120, required: true });
+  await ensureColumn(RECURRING_TABLE_ID, 'varchar', { key: 'categoryId', size: 36, required: true });
+  await ensureColumn(RECURRING_TABLE_ID, 'integer', { key: 'dayOfMonth', required: true, min: 1, max: 31 });
+  await ensureColumn(RECURRING_TABLE_ID, 'varchar', { key: 'startMonthKey', size: 7, required: true });
+  await ensureColumn(RECURRING_TABLE_ID, 'varchar', { key: 'endMonthKey', size: 7, required: false });
+  await ensureColumn(RECURRING_TABLE_ID, 'integer', { key: 'totalInstallments', required: false });
+  await ensureColumn(RECURRING_TABLE_ID, 'boolean', { key: 'active', required: true });
+  await ensureColumn(RECURRING_TABLE_ID, 'varchar', { key: 'createdAt', size: 40, required: true });
+  await ensureColumn(RECURRING_TABLE_ID, 'varchar', { key: 'updatedAt', size: 40, required: true });
+  await ensureColumn(RECURRING_TABLE_ID, 'varchar', { key: 'deletedAt', size: 40, required: false });
 
   // 3. expenses
-  await ensureCollection(EXPENSES_TABLE_ID, 'Minhas Contas - Expenses');
-  await ensureAttribute(EXPENSES_TABLE_ID, 'integer', { key: 'amountCents', required: true });
-  await ensureAttribute(EXPENSES_TABLE_ID, 'string', { key: 'description', size: 120, required: true });
-  await ensureAttribute(EXPENSES_TABLE_ID, 'string', { key: 'categoryId', size: 36, required: true });
-  await ensureAttribute(EXPENSES_TABLE_ID, 'string', { key: 'date', size: 10, required: true });
-  await ensureAttribute(EXPENSES_TABLE_ID, 'string', { key: 'monthKey', size: 7, required: true });
-  await ensureAttribute(EXPENSES_TABLE_ID, 'boolean', { key: 'isFixed', required: true });
-  await ensureAttribute(EXPENSES_TABLE_ID, 'string', { key: 'recurringId', size: 36, required: false });
-  await ensureAttribute(EXPENSES_TABLE_ID, 'integer', { key: 'installmentNumber', required: false });
-  await ensureAttribute(EXPENSES_TABLE_ID, 'integer', { key: 'totalInstallments', required: false });
-  await ensureAttribute(EXPENSES_TABLE_ID, 'string', { key: 'createdAt', size: 40, required: true });
-  await ensureAttribute(EXPENSES_TABLE_ID, 'string', { key: 'updatedAt', size: 40, required: true });
-  await ensureAttribute(EXPENSES_TABLE_ID, 'string', { key: 'deletedAt', size: 40, required: false });
+  await ensureTable(EXPENSES_TABLE_ID, 'Minhas Contas - Expenses');
+  await ensureColumn(EXPENSES_TABLE_ID, 'integer', { key: 'amountCents', required: true });
+  await ensureColumn(EXPENSES_TABLE_ID, 'varchar', { key: 'description', size: 120, required: true });
+  await ensureColumn(EXPENSES_TABLE_ID, 'varchar', { key: 'categoryId', size: 36, required: true });
+  await ensureColumn(EXPENSES_TABLE_ID, 'varchar', { key: 'date', size: 10, required: true });
+  await ensureColumn(EXPENSES_TABLE_ID, 'varchar', { key: 'monthKey', size: 7, required: true });
+  await ensureColumn(EXPENSES_TABLE_ID, 'boolean', { key: 'isFixed', required: true });
+  await ensureColumn(EXPENSES_TABLE_ID, 'varchar', { key: 'recurringId', size: 36, required: false });
+  await ensureColumn(EXPENSES_TABLE_ID, 'integer', { key: 'installmentNumber', required: false });
+  await ensureColumn(EXPENSES_TABLE_ID, 'integer', { key: 'totalInstallments', required: false });
+  await ensureColumn(EXPENSES_TABLE_ID, 'varchar', { key: 'createdAt', size: 40, required: true });
+  await ensureColumn(EXPENSES_TABLE_ID, 'varchar', { key: 'updatedAt', size: 40, required: true });
+  await ensureColumn(EXPENSES_TABLE_ID, 'varchar', { key: 'deletedAt', size: 40, required: false });
 
-  console.log('\nAguardando atributos ficarem disponíveis para criar índices...');
-  await waitForAttributesReady(EXPENSES_TABLE_ID, ['monthKey', 'recurringId']);
+  console.log('\nAguardando colunas ficarem disponíveis para criar índices...');
+  await waitForColumnsReady(EXPENSES_TABLE_ID, ['monthKey', 'recurringId']);
 
   await ensureIndex(EXPENSES_TABLE_ID, 'idx_monthKey', ['monthKey'], ['ASC']);
   await ensureIndex(EXPENSES_TABLE_ID, 'idx_recurring_month', ['recurringId', 'monthKey'], ['ASC', 'ASC']);
