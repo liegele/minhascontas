@@ -1,4 +1,4 @@
-import { Account, Client, TablesDB } from 'appwrite';
+import { Account, Client, Realtime, TablesDB } from 'appwrite';
 
 const endpoint = (import.meta.env.VITE_APPWRITE_ENDPOINT as string | undefined)?.trim() ||
   'https://cloud.appwrite.io/v1';
@@ -27,6 +27,7 @@ export const isAppwriteConfigured = Boolean(appwriteConfig.endpoint && appwriteC
 let clientInstance: Client | null = null;
 let accountInstance: Account | null = null;
 let tablesDBInstance: TablesDB | null = null;
+let realtimeInstance: Realtime | null = null;
 
 function getClient(): Client {
   if (!isAppwriteConfigured) {
@@ -54,4 +55,11 @@ export function getAppwriteTablesDB(): TablesDB {
     tablesDBInstance = new TablesDB(getClient());
   }
   return tablesDBInstance;
+}
+
+export function getAppwriteRealtime(): Realtime {
+  if (!realtimeInstance) {
+    realtimeInstance = new Realtime(getClient());
+  }
+  return realtimeInstance;
 }

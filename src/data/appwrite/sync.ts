@@ -1,7 +1,20 @@
-import { Permission, Query, Role, type Models } from 'appwrite';
+import {
+  Channel,
+  Permission,
+  Query,
+  Role,
+  type Models,
+  type RealtimeResponseEvent,
+  type RealtimeSubscription,
+} from 'appwrite';
 import { db } from '@/data/indexeddb/db';
 import type { Category, CategoryIconName, Expense, RecurringExpense } from '@/domain/types';
-import { appwriteConfig, getAppwriteTablesDB, isAppwriteConfigured } from '@/lib/appwrite';
+import {
+  appwriteConfig,
+  getAppwriteRealtime,
+  getAppwriteTablesDB,
+  isAppwriteConfigured,
+} from '@/lib/appwrite';
 
 export interface SyncResult {
   pushed: number;
@@ -380,4 +393,172 @@ export function syncWithAppwrite(userId: string): Promise<SyncResult> {
 
   activeSyncPromise = execute(userId);
   return activeSyncPromise;
+}
+
+type RealtimeRowPayload = Models.Row & {
+  $collectionId?: string;
+} & Record<string, unknown>;
+
+function resolveTableIdFromEvent(event: RealtimeResponseEvent<RealtimeRowPayload>): string | null {
+  const fromPayload = event.payload?.$tableId || event.payload?.$collectionId;
+  if (fromPayload) return fromPayload;
+
+  const knownTables = [
+    appwriteConfig.tables.categories,
+    appwriteConfig.tables.recurringExpenses,
+    appwriteConfig.tables.expenses,
+  ];
+  for (const channel of event.channels) {
+    for (const tableId of knownTables) {
+      if (channel.includes(`.${tableId}.`)) {
+        return tableId;
+      }
+    }
+  }
+  return null;
+}
+
+async function applyRealtimeEvent(event: RealtimeResponseEvent<RealtimeRowPayload>): Promise<boolean> {
+  const payload = event.payload;
+  if (!payload?.$id) return false;
+
+  const tableId = resolveTableIdFromEvent(event);
+  if (!tableId) return false;
+
+  const isHardDelete = event.events.some((ev) => ev.endsWith('.delete'));
+  const now = new Date().toISOString();
+
+  if (tableId === appwriteConfig.tables.categories) {
+    const local = await db.categories.get(payload.$id);
+    if (isHardDelete) {
+      if (!local || local.deletedAt !== null) return false;
+      await db.categories.put({ ...local, deletedAt: now, updatedAt: now, syncStatus: 'synced' });
+      return true;
+    }
+    const remote = rowToCategory(payload as unknown as CategoryRow);
+    if (
+      !local ||
+      (local.updatedAt !== remote.updatedAt &&
+        (local.syncStatus === 'synced' || remote.updatedAt > local.updatedAt))
+    ) {
+      await db.categories.put(remote);
+      return true;
+    }
+    return false;
+  }
+
+  if (tableId === appwriteConfig.tables.recurringExpenses) {
+    const local = await db.recurringExpenses.get(payload.$id);
+    if (isHardDelete) {
+      if (!local || local.deletedAt !== null) return false;
+      await db.recurringExpenses.put({
+        ...local,
+        active: false,
+        deletedAt: now,
+        updatedAt: now,
+        syncStatus: 'synced',
+      });
+      return true;
+    }
+    const remote = rowToRecurring(payload as unknown as RecurringExpenseRow);
+    if (
+      !local ||
+      (local.updatedAt !== remote.updatedAt &&
+        (local.syncStatus === 'synced' || remote.updatedAt > local.updatedAt))
+    ) {
+      await db.recurringExpenses.put(remote);
+      return true;
+    }
+    return false;
+  }
+
+  if (tableId === appwriteConfig.tables.expenses) {
+    const local = await db.expenses.get(payload.$id);
+    if (isHardDelete) {
+      if (!local || local.deletedAt !== null) return false;
+      await db.expenses.put({ ...local, deletedAt: now, updatedAt: now, syncStatus: 'synced' });
+      return true;
+    }
+    const remote = rowToExpense(payload as unknown as ExpenseRow);
+    if (
+      !local ||
+      (local.updatedAt !== remote.updatedAt &&
+        (local.syncStatus === 'synced' || remote.updatedAt > local.updatedAt))
+    ) {
+      await db.expenses.put(remote);
+      return true;
+    }
+    return false;
+  }
+
+  return false;
+}
+
+export interface RealtimeSyncOptions {
+  onRemoteUpdate?: (syncedAt: string) => void;
+  onReconnect?: () => void;
+}
+
+/**
+ * Subscribes to Appwrite Realtime WebSocket events for all 3 tables so changes made
+ * on another device (e.g. phone -> PC) appear immediately in IndexedDB and the UI.
+ */
+export function subscribeToAppwriteRealtime(options: RealtimeSyncOptions = {}): () => void {
+  if (!isAppwriteConfigured) {
+    return () => {};
+  }
+
+  const realtime = getAppwriteRealtime();
+  const dbId = appwriteConfig.databaseId;
+  const tableIds = [
+    appwriteConfig.tables.categories,
+    appwriteConfig.tables.recurringExpenses,
+    appwriteConfig.tables.expenses,
+  ];
+
+  // Subscribe to both TablesDB and legacy Databases channel naming for full Cloud compatibility.
+  const channels = tableIds.flatMap((tableId) => [
+    Channel.tablesdb(dbId).table(tableId).row(),
+    Channel.database(dbId).collection(tableId).document(),
+  ]);
+
+  let disposed = false;
+  let subscription: RealtimeSubscription | null = null;
+  let hasOpenedOnce = false;
+
+  realtime.onOpen(() => {
+    if (disposed) return;
+    if (hasOpenedOnce) {
+      options.onReconnect?.();
+    }
+    hasOpenedOnce = true;
+  });
+
+  void realtime
+    .subscribe<RealtimeRowPayload>(channels, (event) => {
+      if (disposed) return;
+      void applyRealtimeEvent(event).then((changed) => {
+        if (changed && !disposed) {
+          options.onRemoteUpdate?.(new Date().toISOString());
+        }
+      });
+    })
+    .then((sub) => {
+      if (disposed) {
+        void sub.close();
+      } else {
+        subscription = sub;
+      }
+    })
+    .catch(() => {
+      // Fallback polling / visibility sync still keeps data consistent if WebSocket is unavailable.
+    });
+
+  return () => {
+    disposed = true;
+    if (subscription) {
+      void subscription.close();
+    }
+    void realtime.disconnect();
+  };
 }

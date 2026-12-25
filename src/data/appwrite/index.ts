@@ -6,4 +6,8 @@ export {
   signUpWithEmail,
   type AuthUser,
 } from './auth';
-export { syncWithAppwrite, type SyncResult } from './sync';
+export {
+  subscribeToAppwriteRealtime,
+  syncWithAppwrite,
+  type SyncResult,
+} from './sync';

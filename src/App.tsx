@@ -24,6 +24,7 @@ import { db, storage } from '@/data';
 import {
   formatAppwriteError,
   getCurrentUser,
+  subscribeToAppwriteRealtime,
   syncWithAppwrite,
   type AuthUser,
 } from '@/data/appwrite';
@@ -214,20 +215,33 @@ export function App() {
     }
     const timer = window.setTimeout(() => {
       void runCloudSync(authUser.id);
-    }, 900);
+    }, 350);
     return () => window.clearTimeout(timer);
   }, [authUser, pendingSyncCount, runCloudSync]);
 
-  // Re-sync automatically when coming back online or returning to the app tab.
+  // Realtime WebSocket subscription + reconnect / focus / visibility catch-up sync.
   useEffect(() => {
     if (!authUser) return;
     const userId = authUser.id;
+
+    const unsubscribeRealtime = subscribeToAppwriteRealtime({
+      onRemoteUpdate: (syncedAt) => {
+        setLastSyncedAt(syncedAt);
+        setSyncState('synced');
+      },
+      onReconnect: () => {
+        void runCloudSync(userId);
+      },
+    });
 
     function handleOnline() {
       void runCloudSync(userId);
     }
     function handleOffline() {
       setSyncState('offline');
+    }
+    function handleFocus() {
+      void runCloudSync(userId);
     }
     function handleVisibilityChange() {
       if (document.visibilityState === 'visible') {
@@ -237,10 +251,13 @@ export function App() {
 
     window.addEventListener('online', handleOnline);
     window.addEventListener('offline', handleOffline);
+    window.addEventListener('focus', handleFocus);
     document.addEventListener('visibilitychange', handleVisibilityChange);
     return () => {
+      unsubscribeRealtime();
       window.removeEventListener('online', handleOnline);
       window.removeEventListener('offline', handleOffline);
+      window.removeEventListener('focus', handleFocus);
       document.removeEventListener('visibilitychange', handleVisibilityChange);
     };
   }, [authUser, runCloudSync]);
