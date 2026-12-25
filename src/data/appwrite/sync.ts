@@ -1,0 +1,383 @@
+import { Permission, Query, Role, type Models } from 'appwrite';
+import { db } from '@/data/indexeddb/db';
+import type { Category, CategoryIconName, Expense, RecurringExpense } from '@/domain/types';
+import { appwriteConfig, getAppwriteTablesDB, isAppwriteConfigured } from '@/lib/appwrite';
+
+export interface SyncResult {
+  pushed: number;
+  pulled: number;
+  syncedAt: string;
+}
+
+type CategoryRow = Models.Row & {
+  name: string;
+  color: string;
+  icon: CategoryIconName;
+  order: number;
+  createdAt: string;
+  updatedAt: string;
+  deletedAt: string | null;
+};
+
+type RecurringExpenseRow = Models.Row & {
+  amountCents: number;
+  description: string;
+  categoryId: string;
+  dayOfMonth: number;
+  startMonthKey: string;
+  endMonthKey: string | null;
+  totalInstallments: number | null;
+  active: boolean;
+  createdAt: string;
+  updatedAt: string;
+  deletedAt: string | null;
+};
+
+type ExpenseRow = Models.Row & {
+  amountCents: number;
+  description: string;
+  categoryId: string;
+  date: string;
+  monthKey: string;
+  isFixed: boolean;
+  recurringId: string | null;
+  installmentNumber: number | null;
+  totalInstallments: number | null;
+  createdAt: string;
+  updatedAt: string;
+  deletedAt: string | null;
+};
+
+function userPermissions(userId: string): string[] {
+  return [
+    Permission.read(Role.user(userId)),
+    Permission.update(Role.user(userId)),
+    Permission.delete(Role.user(userId)),
+  ];
+}
+
+async function listAllRows<T extends Models.Row>(tableId: string): Promise<T[]> {
+  const tablesDB = getAppwriteTablesDB();
+  const rows: T[] = [];
+  let cursor: string | null = null;
+
+  while (true) {
+    const queries = [Query.limit(100)];
+    if (cursor) {
+      queries.push(Query.cursorAfter(cursor));
+    }
+
+    const response = await tablesDB.listRows<T>({
+      databaseId: appwriteConfig.databaseId,
+      tableId,
+      queries,
+    });
+
+    rows.push(...response.rows);
+    if (response.rows.length < 100) {
+      break;
+    }
+    cursor = response.rows[response.rows.length - 1].$id;
+  }
+
+  return rows;
+}
+
+function rowToCategory(row: CategoryRow): Category {
+  return {
+    id: row.$id,
+    name: row.name,
+    color: row.color,
+    icon: row.icon,
+    order: row.order,
+    createdAt: row.createdAt || row.$createdAt,
+    updatedAt: row.updatedAt || row.$updatedAt,
+    deletedAt: row.deletedAt ?? null,
+    syncStatus: 'synced',
+  };
+}
+
+function rowToRecurring(row: RecurringExpenseRow): RecurringExpense {
+  return {
+    id: row.$id,
+    amountCents: row.amountCents,
+    description: row.description,
+    categoryId: row.categoryId,
+    dayOfMonth: row.dayOfMonth,
+    startMonthKey: row.startMonthKey,
+    endMonthKey: row.endMonthKey ?? null,
+    totalInstallments: row.totalInstallments ?? null,
+    active: row.active,
+    createdAt: row.createdAt || row.$createdAt,
+    updatedAt: row.updatedAt || row.$updatedAt,
+    deletedAt: row.deletedAt ?? null,
+    syncStatus: 'synced',
+  };
+}
+
+function rowToExpense(row: ExpenseRow): Expense {
+  return {
+    id: row.$id,
+    amountCents: row.amountCents,
+    description: row.description,
+    categoryId: row.categoryId,
+    date: row.date,
+    monthKey: row.monthKey,
+    isFixed: Boolean(row.isFixed),
+    recurringId: row.recurringId ?? null,
+    installmentNumber: row.installmentNumber ?? null,
+    totalInstallments: row.totalInstallments ?? null,
+    createdAt: row.createdAt || row.$createdAt,
+    updatedAt: row.updatedAt || row.$updatedAt,
+    deletedAt: row.deletedAt ?? null,
+    syncStatus: 'synced',
+  };
+}
+
+/**
+ * Prevents duplicate default categories when signing in on a second device that
+ * has already seeded default categories locally with fresh random IDs.
+ */
+async function reconcileDuplicateLocalCategories(remoteCategories: Category[]): Promise<void> {
+  const activeRemoteByName = new Map<string, Category>();
+  for (const remote of remoteCategories) {
+    if (remote.deletedAt === null) {
+      activeRemoteByName.set(remote.name.trim().toLowerCase(), remote);
+    }
+  }
+  if (activeRemoteByName.size === 0) return;
+
+  await db.transaction('rw', db.categories, db.expenses, db.recurringExpenses, async () => {
+    const localCategories = await db.categories.toArray();
+    const idRemap = new Map<string, string>();
+
+    for (const local of localCategories) {
+      if (local.syncStatus === 'synced' || local.deletedAt !== null) continue;
+      const remoteMatch = activeRemoteByName.get(local.name.trim().toLowerCase());
+      if (remoteMatch && remoteMatch.id !== local.id) {
+        idRemap.set(local.id, remoteMatch.id);
+      }
+    }
+
+    if (idRemap.size === 0) return;
+
+    const allExpenses = await db.expenses.toArray();
+    const updatedExpenses: Expense[] = [];
+    for (const exp of allExpenses) {
+      const targetCatId = idRemap.get(exp.categoryId);
+      if (targetCatId) {
+        updatedExpenses.push({
+          ...exp,
+          categoryId: targetCatId,
+          syncStatus: exp.syncStatus === 'synced' ? 'pending' : exp.syncStatus,
+        });
+      }
+    }
+    if (updatedExpenses.length > 0) {
+      await db.expenses.bulkPut(updatedExpenses);
+    }
+
+    const allRecurring = await db.recurringExpenses.toArray();
+    const updatedRecurring: RecurringExpense[] = [];
+    for (const rec of allRecurring) {
+      const targetCatId = idRemap.get(rec.categoryId);
+      if (targetCatId) {
+        updatedRecurring.push({
+          ...rec,
+          categoryId: targetCatId,
+          syncStatus: rec.syncStatus === 'synced' ? 'pending' : rec.syncStatus,
+        });
+      }
+    }
+    if (updatedRecurring.length > 0) {
+      await db.recurringExpenses.bulkPut(updatedRecurring);
+    }
+
+    await db.categories.bulkDelete(Array.from(idRemap.keys()));
+  });
+}
+
+let activeSyncPromise: Promise<SyncResult> | null = null;
+let queuedUserId: string | null = null;
+
+async function runSync(userId: string): Promise<SyncResult> {
+  if (!isAppwriteConfigured) {
+    throw new Error('Appwrite não configurado.');
+  }
+  if (typeof navigator !== 'undefined' && !navigator.onLine) {
+    throw new Error('Você está offline. Os dados serão sincronizados quando a conexão voltar.');
+  }
+
+  const tablesDB = getAppwriteTablesDB();
+  const permissions = userPermissions(userId);
+  let pulled = 0;
+  let pushed = 0;
+
+  // 1. Pull all remote tables
+  const [remoteCatRows, remoteRecRows, remoteExpRows] = await Promise.all([
+    listAllRows<CategoryRow>(appwriteConfig.tables.categories),
+    listAllRows<RecurringExpenseRow>(appwriteConfig.tables.recurringExpenses),
+    listAllRows<ExpenseRow>(appwriteConfig.tables.expenses),
+  ]);
+
+  const remoteCategories = remoteCatRows.map(rowToCategory);
+  const remoteRecurring = remoteRecRows.map(rowToRecurring);
+  const remoteExpenses = remoteExpRows.map(rowToExpense);
+
+  // 2. Deduplicate seed categories before merging & pushing
+  await reconcileDuplicateLocalCategories(remoteCategories);
+
+  // 3. Merge remote -> local (Last-Write-Wins by updatedAt)
+  await db.transaction('rw', db.categories, db.recurringExpenses, db.expenses, async () => {
+    const localCats = new Map((await db.categories.toArray()).map((c) => [c.id, c]));
+    const catsToPut: Category[] = [];
+    for (const remote of remoteCategories) {
+      const local = localCats.get(remote.id);
+      if (!local || local.syncStatus === 'synced' || remote.updatedAt > local.updatedAt) {
+        if (!local || local.updatedAt !== remote.updatedAt || local.syncStatus !== 'synced') {
+          catsToPut.push(remote);
+          pulled += 1;
+        }
+      }
+    }
+    if (catsToPut.length > 0) {
+      await db.categories.bulkPut(catsToPut);
+    }
+
+    const localRecs = new Map((await db.recurringExpenses.toArray()).map((r) => [r.id, r]));
+    const recsToPut: RecurringExpense[] = [];
+    for (const remote of remoteRecurring) {
+      const local = localRecs.get(remote.id);
+      if (!local || local.syncStatus === 'synced' || remote.updatedAt > local.updatedAt) {
+        if (!local || local.updatedAt !== remote.updatedAt || local.syncStatus !== 'synced') {
+          recsToPut.push(remote);
+          pulled += 1;
+        }
+      }
+    }
+    if (recsToPut.length > 0) {
+      await db.recurringExpenses.bulkPut(recsToPut);
+    }
+
+    const localExps = new Map((await db.expenses.toArray()).map((e) => [e.id, e]));
+    const expsToPut: Expense[] = [];
+    for (const remote of remoteExpenses) {
+      const local = localExps.get(remote.id);
+      if (!local || local.syncStatus === 'synced' || remote.updatedAt > local.updatedAt) {
+        if (!local || local.updatedAt !== remote.updatedAt || local.syncStatus !== 'synced') {
+          expsToPut.push(remote);
+          pulled += 1;
+        }
+      }
+    }
+    if (expsToPut.length > 0) {
+      await db.expenses.bulkPut(expsToPut);
+    }
+  });
+
+  // 4. Push local unsynced records -> Appwrite
+  const [unsyncedCats, unsyncedRecs, unsyncedExps] = await Promise.all([
+    db.categories.filter((c) => c.syncStatus !== 'synced').toArray(),
+    db.recurringExpenses.filter((r) => r.syncStatus !== 'synced').toArray(),
+    db.expenses.filter((e) => e.syncStatus !== 'synced').toArray(),
+  ]);
+
+  for (const cat of unsyncedCats) {
+    await tablesDB.upsertRow({
+      databaseId: appwriteConfig.databaseId,
+      tableId: appwriteConfig.tables.categories,
+      rowId: cat.id,
+      data: {
+        name: cat.name,
+        color: cat.color,
+        icon: cat.icon,
+        order: cat.order,
+        createdAt: cat.createdAt,
+        updatedAt: cat.updatedAt,
+        deletedAt: cat.deletedAt,
+      },
+      permissions,
+    });
+    await db.categories.update(cat.id, { syncStatus: 'synced' });
+    pushed += 1;
+  }
+
+  for (const rec of unsyncedRecs) {
+    await tablesDB.upsertRow({
+      databaseId: appwriteConfig.databaseId,
+      tableId: appwriteConfig.tables.recurringExpenses,
+      rowId: rec.id,
+      data: {
+        amountCents: rec.amountCents,
+        description: rec.description,
+        categoryId: rec.categoryId,
+        dayOfMonth: rec.dayOfMonth,
+        startMonthKey: rec.startMonthKey,
+        endMonthKey: rec.endMonthKey,
+        totalInstallments: rec.totalInstallments,
+        active: rec.active,
+        createdAt: rec.createdAt,
+        updatedAt: rec.updatedAt,
+        deletedAt: rec.deletedAt,
+      },
+      permissions,
+    });
+    await db.recurringExpenses.update(rec.id, { syncStatus: 'synced' });
+    pushed += 1;
+  }
+
+  for (const exp of unsyncedExps) {
+    await tablesDB.upsertRow({
+      databaseId: appwriteConfig.databaseId,
+      tableId: appwriteConfig.tables.expenses,
+      rowId: exp.id,
+      data: {
+        amountCents: exp.amountCents,
+        description: exp.description,
+        categoryId: exp.categoryId,
+        date: exp.date,
+        monthKey: exp.monthKey,
+        isFixed: Boolean(exp.isFixed),
+        recurringId: exp.recurringId ?? null,
+        installmentNumber: exp.installmentNumber ?? null,
+        totalInstallments: exp.totalInstallments ?? null,
+        createdAt: exp.createdAt,
+        updatedAt: exp.updatedAt,
+        deletedAt: exp.deletedAt,
+      },
+      permissions,
+    });
+    await db.expenses.update(exp.id, { syncStatus: 'synced' });
+    pushed += 1;
+  }
+
+  return {
+    pushed,
+    pulled,
+    syncedAt: new Date().toISOString(),
+  };
+}
+
+export function syncWithAppwrite(userId: string): Promise<SyncResult> {
+  if (activeSyncPromise) {
+    queuedUserId = userId;
+    return activeSyncPromise;
+  }
+
+  const execute = async (uid: string): Promise<SyncResult> => {
+    try {
+      const result = await runSync(uid);
+      if (queuedUserId) {
+        const nextUid = queuedUserId;
+        queuedUserId = null;
+        return execute(nextUid);
+      }
+      return result;
+    } finally {
+      activeSyncPromise = null;
+    }
+  };
+
+  activeSyncPromise = execute(userId);
+  return activeSyncPromise;
+}

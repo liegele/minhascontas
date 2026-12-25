@@ -3,10 +3,14 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import {
   ArrowRight,
   BarChart3,
+  CheckCircle2,
+  Cloud,
+  CloudOff,
   Download,
   Moon,
   Plus,
   ReceiptText,
+  RefreshCw,
   Repeat,
   Search,
   Sun,
@@ -17,6 +21,12 @@ import {
   X,
 } from 'lucide-react';
 import { db, storage } from '@/data';
+import {
+  formatAppwriteError,
+  getCurrentUser,
+  syncWithAppwrite,
+  type AuthUser,
+} from '@/data/appwrite';
 import type {
   BackupPayload,
   Category,
@@ -24,6 +34,7 @@ import type {
   Expense,
   RecurringEditScope,
 } from '@/domain/types';
+import { isAppwriteConfigured } from '@/lib/appwrite';
 import {
   formatCurrency,
   formatDayLabel,
@@ -32,6 +43,7 @@ import {
   shiftMonthKey,
 } from '@/lib/format';
 import { applyTheme, getInitialTheme, type ThemeMode } from '@/lib/theme';
+import { AccountModal, type SyncState } from './components/AccountModal';
 import { CategoryBreakdownCard } from './components/CategoryBreakdownCard';
 import { CategoryIcon } from './components/CategoryIcon';
 import { CategoryModal } from './components/CategoryModal';
@@ -74,8 +86,45 @@ export function App() {
   const [categoryModalOpen, setCategoryModalOpen] = useState(false);
   const [editingCategory, setEditingCategory] = useState<Category | null>(null);
 
+  const [accountModalOpen, setAccountModalOpen] = useState(false);
+  const [authUser, setAuthUser] = useState<AuthUser | null>(null);
+  const [syncState, setSyncState] = useState<SyncState>('idle');
+  const [syncError, setSyncError] = useState<string | null>(null);
+  const [lastSyncedAt, setLastSyncedAt] = useState<string | null>(null);
+
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const importInputRef = useRef<HTMLInputElement>(null);
+
+  const runCloudSync = useCallback(
+    async (userId: string, showSuccessToast = false) => {
+      if (!isAppwriteConfigured) return;
+      if (typeof navigator !== 'undefined' && !navigator.onLine) {
+        setSyncState('offline');
+        return;
+      }
+
+      setSyncState('syncing');
+      setSyncError(null);
+      try {
+        const result = await syncWithAppwrite(userId);
+        setLastSyncedAt(result.syncedAt);
+        setSyncState('synced');
+        if (showSuccessToast) {
+          setStatusMessage(
+            result.pushed + result.pulled > 0
+              ? `Sincronizado (${result.pushed} enviados, ${result.pulled} recebidos).`
+              : 'Tudo já está atualizado com a nuvem.',
+          );
+        }
+      } catch (err) {
+        setSyncState(
+          typeof navigator !== 'undefined' && !navigator.onLine ? 'offline' : 'error',
+        );
+        setSyncError(formatAppwriteError(err));
+      }
+    },
+    [],
+  );
 
   useEffect(() => {
     applyTheme(theme);
@@ -84,6 +133,21 @@ export function App() {
   useEffect(() => {
     void storage.categories.ensureDefaultCategories();
   }, []);
+
+  useEffect(() => {
+    if (!isAppwriteConfigured) return;
+    let active = true;
+    void getCurrentUser().then((user) => {
+      if (!active) return;
+      setAuthUser(user);
+      if (user) {
+        void runCloudSync(user.id);
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, [runCloudSync]);
 
   // Option A: automatically materialize active recurring expenses for the visible 6-month window.
   useEffect(() => {
@@ -110,7 +174,7 @@ export function App() {
 
   useEffect(() => {
     function handleShortcut(event: KeyboardEvent) {
-      if (expenseModalOpen || categoryModalOpen) return;
+      if (expenseModalOpen || categoryModalOpen || accountModalOpen) return;
       if (event.metaKey || event.ctrlKey || event.altKey) return;
       const target = event.target as HTMLElement | null;
       if (
@@ -129,7 +193,70 @@ export function App() {
     }
     window.addEventListener('keydown', handleShortcut);
     return () => window.removeEventListener('keydown', handleShortcut);
-  }, [expenseModalOpen, categoryModalOpen, openNewExpense]);
+  }, [expenseModalOpen, categoryModalOpen, accountModalOpen, openNewExpense]);
+
+  const pendingSyncCount =
+    useLiveQuery(async () => {
+      const [cats, recs, exps] = await Promise.all([
+        db.categories.filter((c) => c.syncStatus !== 'synced').count(),
+        db.recurringExpenses.filter((r) => r.syncStatus !== 'synced').count(),
+        db.expenses.filter((e) => e.syncStatus !== 'synced').count(),
+      ]);
+      return cats + recs + exps;
+    }, []) ?? 0;
+
+  // Debounced auto-sync whenever local mutations occur while signed in.
+  useEffect(() => {
+    if (!authUser || pendingSyncCount === 0) return;
+    if (typeof navigator !== 'undefined' && !navigator.onLine) {
+      setSyncState('offline');
+      return;
+    }
+    const timer = window.setTimeout(() => {
+      void runCloudSync(authUser.id);
+    }, 900);
+    return () => window.clearTimeout(timer);
+  }, [authUser, pendingSyncCount, runCloudSync]);
+
+  // Re-sync automatically when coming back online or returning to the app tab.
+  useEffect(() => {
+    if (!authUser) return;
+    const userId = authUser.id;
+
+    function handleOnline() {
+      void runCloudSync(userId);
+    }
+    function handleOffline() {
+      setSyncState('offline');
+    }
+    function handleVisibilityChange() {
+      if (document.visibilityState === 'visible') {
+        void runCloudSync(userId);
+      }
+    }
+
+    window.addEventListener('online', handleOnline);
+    window.addEventListener('offline', handleOffline);
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+    return () => {
+      window.removeEventListener('online', handleOnline);
+      window.removeEventListener('offline', handleOffline);
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+    };
+  }, [authUser, runCloudSync]);
+
+  function handleAuthChange(nextUser: AuthUser | null) {
+    setAuthUser(nextUser);
+    setSyncError(null);
+    if (nextUser) {
+      setStatusMessage(`Conectado como ${nextUser.email}. Sincronizando...`);
+      void runCloudSync(nextUser.id, true);
+    } else {
+      setSyncState('idle');
+      setLastSyncedAt(null);
+      setStatusMessage('Sessão encerrada. Seus dados continuam salvos localmente.');
+    }
+  }
 
   const categories =
     useLiveQuery(async () => {
@@ -538,11 +665,19 @@ export function App() {
             alt="Minhas Contas"
             className="h-9 w-9 rounded-xl shadow-xs"
           />
-          <div>
+          <div className="min-w-0">
             <h1 className="text-base font-semibold tracking-tight text-zinc-950 dark:text-zinc-50">
               Minhas Contas
             </h1>
-            <p className="text-[11px] text-zinc-500 dark:text-zinc-400">Local · IndexedDB</p>
+            <p className="truncate text-[11px] text-zinc-500 dark:text-zinc-400">
+              {authUser
+                ? syncState === 'syncing'
+                  ? 'Sincronizando...'
+                  : syncState === 'offline'
+                    ? 'Offline · Appwrite'
+                    : 'Nuvem · Appwrite'
+                : 'Local · IndexedDB'}
+            </p>
           </div>
         </div>
 
@@ -585,6 +720,32 @@ export function App() {
         <div className="space-y-1.5 border-t border-zinc-200/80 pt-4 dark:border-zinc-800/80">
           <button
             type="button"
+            onClick={() => setAccountModalOpen(true)}
+            className="flex w-full items-center justify-between gap-2 rounded-2xl border border-zinc-200/80 bg-zinc-50/80 px-3.5 py-2.5 text-left text-xs font-medium text-zinc-700 transition hover:bg-zinc-100 dark:border-zinc-800/80 dark:bg-zinc-900/70 dark:text-zinc-200 dark:hover:bg-zinc-800"
+          >
+            <span className="flex min-w-0 items-center gap-2.5">
+              {syncState === 'syncing' ? (
+                <RefreshCw className="h-4 w-4 shrink-0 animate-spin text-blue-500" />
+              ) : syncState === 'offline' || syncState === 'error' ? (
+                <CloudOff className="h-4 w-4 shrink-0 text-amber-500" />
+              ) : authUser ? (
+                <CheckCircle2 className="h-4 w-4 shrink-0 text-blue-500" />
+              ) : (
+                <Cloud className="h-4 w-4 shrink-0 text-zinc-400" />
+              )}
+              <span className="truncate">
+                {authUser ? authUser.name : 'Sincronizar na nuvem'}
+              </span>
+            </span>
+            {authUser && pendingSyncCount > 0 && (
+              <span className="tabular-nums rounded-full bg-blue-500/15 px-1.5 py-0.5 text-[10px] font-semibold text-blue-600 dark:text-blue-400">
+                {pendingSyncCount}
+              </span>
+            )}
+          </button>
+
+          <button
+            type="button"
             onClick={() => setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'))}
             className="flex w-full items-center justify-between rounded-2xl px-3.5 py-2.5 text-xs font-medium text-zinc-600 transition hover:bg-zinc-100 hover:text-zinc-950 dark:text-zinc-400 dark:hover:bg-zinc-900 dark:hover:text-zinc-100"
           >
@@ -621,19 +782,49 @@ export function App() {
                   Minhas Contas
                 </h1>
                 <p className="text-[11px] text-zinc-500 dark:text-zinc-400">
-                  Local · IndexedDB
+                  {authUser
+                    ? syncState === 'syncing'
+                      ? 'Sincronizando...'
+                      : syncState === 'offline'
+                        ? 'Offline · Appwrite'
+                        : 'Nuvem · Appwrite'
+                    : 'Local · IndexedDB'}
                 </p>
               </div>
             </div>
 
-            <button
-              type="button"
-              onClick={() => setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'))}
-              aria-label={theme === 'dark' ? 'Ativar modo claro' : 'Ativar modo escuro'}
-              className="flex h-10 w-10 items-center justify-center rounded-2xl border border-zinc-200/80 bg-white text-zinc-600 transition hover:bg-zinc-100 active:scale-95 dark:border-zinc-800/80 dark:bg-zinc-900 dark:text-zinc-300 dark:hover:bg-zinc-800"
-            >
-              {theme === 'dark' ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
-            </button>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setAccountModalOpen(true)}
+                aria-label="Sincronização na nuvem"
+                className="relative flex h-10 w-10 items-center justify-center rounded-2xl border border-zinc-200/80 bg-white text-zinc-600 transition hover:bg-zinc-100 active:scale-95 dark:border-zinc-800/80 dark:bg-zinc-900 dark:text-zinc-300 dark:hover:bg-zinc-800"
+              >
+                {syncState === 'syncing' ? (
+                  <RefreshCw className="h-4 w-4 animate-spin text-blue-500" />
+                ) : syncState === 'offline' || syncState === 'error' ? (
+                  <CloudOff className="h-4 w-4 text-amber-500" />
+                ) : authUser ? (
+                  <CheckCircle2 className="h-4 w-4 text-blue-500" />
+                ) : (
+                  <Cloud className="h-4 w-4" />
+                )}
+                {authUser && pendingSyncCount > 0 && (
+                  <span className="absolute -top-1 -right-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-blue-600 px-1 text-[9px] font-bold text-white">
+                    {pendingSyncCount}
+                  </span>
+                )}
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'))}
+                aria-label={theme === 'dark' ? 'Ativar modo claro' : 'Ativar modo escuro'}
+                className="flex h-10 w-10 items-center justify-center rounded-2xl border border-zinc-200/80 bg-white text-zinc-600 transition hover:bg-zinc-100 active:scale-95 dark:border-zinc-800/80 dark:bg-zinc-900 dark:text-zinc-300 dark:hover:bg-zinc-800"
+              >
+                {theme === 'dark' ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
+              </button>
+            </div>
           </header>
 
           {/* Mobile Month Picker */}
@@ -1035,12 +1226,23 @@ export function App() {
                 </div>
 
                 <section className="max-w-xl rounded-3xl border border-zinc-200/80 bg-white p-5 dark:border-zinc-800/80 dark:bg-zinc-900/60">
-                  <h3 className="text-xs font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
-                    Dados locais (Backup)
-                  </h3>
+                  <div className="flex items-center justify-between gap-2">
+                    <h3 className="text-xs font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
+                      Nuvem & Backup local
+                    </h3>
+                    <button
+                      type="button"
+                      onClick={() => setAccountModalOpen(true)}
+                      className="inline-flex items-center gap-1.5 text-xs font-medium text-blue-600 transition hover:underline dark:text-blue-400"
+                    >
+                      <Cloud className="h-3.5 w-3.5" />
+                      {authUser ? 'Gerenciar conta' : 'Conectar Appwrite'}
+                    </button>
+                  </div>
                   <p className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">
-                    Seus dados ficam salvos neste dispositivo (IndexedDB). Exporte periodicamente
-                    até ativarmos a sincronização com Appwrite.
+                    {authUser
+                      ? `Conectado como ${authUser.email}. Seus dados sincronizam automaticamente com o Appwrite Cloud e também ficam em cache offline.`
+                      : 'Seus dados ficam salvos localmente no IndexedDB. Conecte sua conta Appwrite para sincronizar entre dispositivos ou exporte um backup JSON.'}
                   </p>
                   <div className="mt-3.5 grid grid-cols-2 gap-2.5">
                     <button
@@ -1128,6 +1330,22 @@ export function App() {
         onClose={() => setCategoryModalOpen(false)}
         onSave={handleSaveCategory}
         onDelete={handleDeleteCategory}
+      />
+
+      <AccountModal
+        open={accountModalOpen}
+        user={authUser}
+        syncState={syncState}
+        syncError={syncError}
+        pendingCount={pendingSyncCount}
+        lastSyncedAt={lastSyncedAt}
+        onClose={() => setAccountModalOpen(false)}
+        onAuthChange={handleAuthChange}
+        onSyncNow={async () => {
+          if (authUser) {
+            await runCloudSync(authUser.id, true);
+          }
+        }}
       />
     </div>
   );
