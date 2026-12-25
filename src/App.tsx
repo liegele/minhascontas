@@ -924,12 +924,6 @@ export function App() {
             <MonthPicker monthKey={selectedMonthKey} onChange={setSelectedMonthKey} compact />
           </header>
 
-          {statusMessage && (
-            <div className="mb-4 rounded-2xl border border-blue-500/25 bg-blue-500/10 px-3.5 py-2.5 text-xs font-medium text-blue-700 dark:text-blue-300">
-              {statusMessage}
-            </div>
-          )}
-
           <main className="flex-1">
             {activeTab === 'overview' && (
               <div className="space-y-4 lg:space-y-6">
@@ -1482,6 +1476,28 @@ export function App() {
           </main>
         </div>
       </div>
+
+      {/* Floating Toast Notification: bottom-center on mobile, bottom-right on desktop */}
+      {statusMessage && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="pointer-events-none fixed inset-x-4 bottom-20 z-40 flex justify-center lg:inset-x-auto lg:right-6 lg:bottom-6 lg:justify-end"
+        >
+          <div className="animate-toast-in pointer-events-auto flex max-w-sm items-center gap-2.5 rounded-2xl border border-zinc-200/90 bg-white/95 px-4 py-3 text-xs font-medium text-zinc-900 shadow-xl shadow-black/15 backdrop-blur-md dark:border-line-dark dark:bg-surface-dark/95 dark:text-zinc-100 dark:shadow-black/40">
+            <CheckCircle2 className="h-4 w-4 shrink-0 text-blue-600 dark:text-blue-400" />
+            <span className="leading-snug">{statusMessage}</span>
+            <button
+              type="button"
+              onClick={() => setStatusMessage(null)}
+              aria-label="Fechar notificação"
+              className="ml-1 flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-zinc-400 transition hover:bg-zinc-100 hover:text-zinc-700 dark:hover:bg-elevated-dark dark:hover:text-zinc-200"
+            >
+              <X className="h-3.5 w-3.5" />
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* Mobile Floating Quick-Add Button */}
       <button
