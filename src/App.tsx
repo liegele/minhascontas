@@ -7,6 +7,7 @@ import {
   Moon,
   Plus,
   ReceiptText,
+  Repeat,
   Search,
   Sun,
   Tag,
@@ -16,7 +17,13 @@ import {
   X,
 } from 'lucide-react';
 import { db, storage } from '@/data';
-import type { BackupPayload, Category, CategoryIconName, Expense } from '@/domain/types';
+import type {
+  BackupPayload,
+  Category,
+  CategoryIconName,
+  Expense,
+  RecurringEditScope,
+} from '@/domain/types';
 import {
   formatCurrency,
   formatDayLabel,
@@ -28,7 +35,7 @@ import { applyTheme, getInitialTheme, type ThemeMode } from '@/lib/theme';
 import { CategoryBreakdownCard } from './components/CategoryBreakdownCard';
 import { CategoryIcon } from './components/CategoryIcon';
 import { CategoryModal } from './components/CategoryModal';
-import { ExpenseModal } from './components/ExpenseModal';
+import { ExpenseModal, type ExpenseModalSubmitPayload } from './components/ExpenseModal';
 import { MonthPicker } from './components/MonthPicker';
 
 const ChartsView = lazy(() =>
@@ -36,11 +43,12 @@ const ChartsView = lazy(() =>
 );
 
 type ActiveTab = 'overview' | 'charts' | 'categories';
+type ExpenseTypeFilter = 'all' | 'fixed' | 'variable';
 
 const TAB_META: Record<ActiveTab, { label: string; subtitle: string }> = {
   overview: {
     label: 'Gastos',
-    subtitle: 'Acompanhe seus lançamentos e o ritmo de gastos do mês',
+    subtitle: 'Acompanhe seus lançamentos e a divisão entre fixos e variáveis',
   },
   charts: {
     label: 'Gráficos',
@@ -57,6 +65,7 @@ export function App() {
   const [activeTab, setActiveTab] = useState<ActiveTab>('overview');
   const [selectedMonthKey, setSelectedMonthKey] = useState<string>(getCurrentMonthKey);
   const [categoryFilter, setCategoryFilter] = useState<string | null>(null);
+  const [typeFilter, setTypeFilter] = useState<ExpenseTypeFilter>('all');
   const [searchQuery, setSearchQuery] = useState('');
 
   const [expenseModalOpen, setExpenseModalOpen] = useState(false);
@@ -76,8 +85,15 @@ export function App() {
     void storage.categories.ensureDefaultCategories();
   }, []);
 
+  // Option A: automatically materialize active recurring expenses for the visible 6-month window.
+  useEffect(() => {
+    const visibleMonths = getLastNMonthKeys(selectedMonthKey, 6);
+    void storage.recurring.materializeForMonths(visibleMonths);
+  }, [selectedMonthKey]);
+
   useEffect(() => {
     setCategoryFilter(null);
+    setTypeFilter('all');
     setSearchQuery('');
   }, [selectedMonthKey]);
 
@@ -153,10 +169,29 @@ export function App() {
     [categories],
   );
 
-  const totalMonthCents = useMemo(
-    () => monthExpenses.reduce((sum, item) => sum + item.amountCents, 0),
-    [monthExpenses],
-  );
+  const { totalMonthCents, fixedMonthCents, variableMonthCents, fixedCount } = useMemo(() => {
+    let fixed = 0;
+    let variable = 0;
+    let countFixed = 0;
+    for (const item of monthExpenses) {
+      if (item.isFixed) {
+        fixed += item.amountCents;
+        countFixed += 1;
+      } else {
+        variable += item.amountCents;
+      }
+    }
+    return {
+      totalMonthCents: fixed + variable,
+      fixedMonthCents: fixed,
+      variableMonthCents: variable,
+      fixedCount: countFixed,
+    };
+  }, [monthExpenses]);
+
+  const fixedPercent =
+    totalMonthCents > 0 ? Math.round((fixedMonthCents / totalMonthCents) * 100) : 0;
+  const variablePercent = totalMonthCents > 0 ? 100 - fixedPercent : 0;
 
   const totalPrevMonthCents = useMemo(
     () => previousMonthExpenses.reduce((sum, item) => sum + item.amountCents, 0),
@@ -212,6 +247,8 @@ export function App() {
     const normalizedQuery = searchQuery.trim().toLowerCase();
     return monthExpenses.filter((item) => {
       if (categoryFilter && item.categoryId !== categoryFilter) return false;
+      if (typeFilter === 'fixed' && !item.isFixed) return false;
+      if (typeFilter === 'variable' && item.isFixed) return false;
       if (!normalizedQuery) return true;
       const catName = categoryById.get(item.categoryId)?.name.toLowerCase() ?? '';
       return (
@@ -219,7 +256,7 @@ export function App() {
         catName.includes(normalizedQuery)
       );
     });
-  }, [monthExpenses, categoryFilter, searchQuery, categoryById]);
+  }, [monthExpenses, categoryFilter, typeFilter, searchQuery, categoryById]);
 
   const activeMonthCategoryIds = useMemo(() => {
     const ids = new Set<string>();
@@ -234,24 +271,83 @@ export function App() {
     setExpenseModalOpen(true);
   }
 
-  async function handleSaveExpense(data: {
-    amountCents: number;
-    description: string;
-    categoryId: string;
-    date: string;
-  }) {
+  async function handleSaveExpense(data: ExpenseModalSubmitPayload) {
     if (editingExpense) {
-      await storage.expenses.update(editingExpense.id, data);
-      setStatusMessage('Gasto atualizado.');
+      if (editingExpense.recurringId) {
+        await storage.recurring.updateInstance(
+          editingExpense.id,
+          {
+            amountCents: data.amountCents,
+            description: data.description,
+            categoryId: data.categoryId,
+            date: data.date,
+          },
+          data.editScope,
+        );
+        setStatusMessage(
+          data.editScope === 'future'
+            ? 'Gasto fixo atualizado para este e os próximos meses.'
+            : 'Gasto atualizado apenas neste mês.',
+        );
+      } else if (data.isFixed) {
+        await storage.recurring.convertExpenseToRecurring(editingExpense.id, {
+          amountCents: data.amountCents,
+          description: data.description,
+          categoryId: data.categoryId,
+          date: data.date,
+          repeatMonths: data.repeatMonths,
+        });
+        await storage.recurring.materializeForMonths(getLastNMonthKeys(selectedMonthKey, 6));
+        setStatusMessage('Gasto convertido para fixo mensal.');
+      } else {
+        await storage.expenses.update(editingExpense.id, {
+          amountCents: data.amountCents,
+          description: data.description,
+          categoryId: data.categoryId,
+          date: data.date,
+        });
+        setStatusMessage('Gasto atualizado.');
+      }
+      return;
+    }
+
+    if (data.isFixed) {
+      await storage.recurring.create({
+        amountCents: data.amountCents,
+        description: data.description,
+        categoryId: data.categoryId,
+        date: data.date,
+        repeatMonths: data.repeatMonths,
+      });
+      await storage.recurring.materializeForMonths(getLastNMonthKeys(selectedMonthKey, 6));
+      setStatusMessage(
+        data.repeatMonths
+          ? `Gasto fixo criado por ${data.repeatMonths} meses.`
+          : 'Gasto fixo mensal criado.',
+      );
     } else {
-      await storage.expenses.create(data);
+      await storage.expenses.create({
+        amountCents: data.amountCents,
+        description: data.description,
+        categoryId: data.categoryId,
+        date: data.date,
+      });
       setStatusMessage('Gasto adicionado.');
     }
   }
 
-  async function handleDeleteExpense(id: string) {
-    await storage.expenses.softDelete(id);
-    setStatusMessage('Gasto removido.');
+  async function handleDeleteExpense(id: string, scope: RecurringEditScope) {
+    if (editingExpense?.recurringId) {
+      await storage.recurring.deleteInstance(id, scope);
+      setStatusMessage(
+        scope === 'future'
+          ? 'Gasto fixo encerrado a partir deste mês.'
+          : 'Gasto removido apenas deste mês.',
+      );
+    } else {
+      await storage.expenses.softDelete(id);
+      setStatusMessage('Gasto removido.');
+    }
   }
 
   async function handleSaveCategory(data: {
@@ -294,8 +390,9 @@ export function App() {
       const text = await file.text();
       const parsed = JSON.parse(text) as BackupPayload;
       const result = await storage.importBackup(parsed);
+      await storage.recurring.materializeForMonths(getLastNMonthKeys(selectedMonthKey, 6));
       setStatusMessage(
-        `Backup importado: ${result.expenses} gastos e ${result.categories} categorias.`,
+        `Backup importado: ${result.expenses} gastos, ${result.categories} categorias e ${result.recurringExpenses} fixos.`,
       );
     } catch {
       setStatusMessage('Não foi possível importar o arquivo selecionado.');
@@ -311,7 +408,7 @@ export function App() {
   ];
 
   const kpiCards = (
-    <div className="hidden md:grid md:grid-cols-3 md:gap-4">
+    <div className="hidden md:grid md:grid-cols-2 md:gap-4 xl:grid-cols-4">
       <section className="rounded-3xl border border-zinc-200/80 bg-white p-5 shadow-xs dark:border-zinc-800/80 dark:bg-zinc-900/70">
         <div className="flex items-start justify-between gap-2">
           <span className="text-xs font-medium text-zinc-500 dark:text-zinc-400">
@@ -334,29 +431,67 @@ export function App() {
             </span>
           )}
         </div>
-        <p className="tabular-nums mt-2 text-2xl font-bold tracking-tight text-zinc-950 dark:text-zinc-50 lg:text-3xl">
+        <p className="tabular-nums mt-2 text-2xl font-bold tracking-tight text-zinc-950 dark:text-zinc-50">
           {formatCurrency(totalMonthCents)}
         </p>
         <p className="mt-2 text-xs text-zinc-500 dark:text-zinc-400">
           {monthExpenses.length}{' '}
           {monthExpenses.length === 1 ? 'lançamento' : 'lançamentos'}
-          {totalPrevMonthCents > 0 && ` · Anterior: ${formatCurrency(totalPrevMonthCents)}`}
+          {totalPrevMonthCents > 0 && ` · Ant.: ${formatCurrency(totalPrevMonthCents)}`}
         </p>
+      </section>
+
+      <section className="rounded-3xl border border-zinc-200/80 bg-white p-5 shadow-xs dark:border-zinc-800/80 dark:bg-zinc-900/70">
+        <span className="text-xs font-medium text-zinc-500 dark:text-zinc-400">
+          Fixos vs. Variáveis
+        </span>
+        <div className="mt-2 flex items-baseline justify-between gap-2">
+          <div>
+            <p className="tabular-nums text-base font-bold text-emerald-600 dark:text-emerald-400">
+              {formatCurrency(fixedMonthCents)}
+            </p>
+            <p className="text-[11px] text-zinc-500 dark:text-zinc-400">
+              Fixos ({fixedPercent}%)
+            </p>
+          </div>
+          <div className="text-right">
+            <p className="tabular-nums text-base font-bold text-indigo-600 dark:text-indigo-400">
+              {formatCurrency(variableMonthCents)}
+            </p>
+            <p className="text-[11px] text-zinc-500 dark:text-zinc-400">
+              Variáveis ({variablePercent}%)
+            </p>
+          </div>
+        </div>
+        <div className="mt-2.5 flex h-2 w-full overflow-hidden rounded-full bg-zinc-100 dark:bg-zinc-800">
+          {totalMonthCents > 0 && (
+            <>
+              <div
+                className="h-full bg-emerald-500 transition-all duration-300"
+                style={{ width: `${fixedPercent}%` }}
+              />
+              <div
+                className="h-full bg-indigo-500 transition-all duration-300"
+                style={{ width: `${variablePercent}%` }}
+              />
+            </>
+          )}
+        </div>
       </section>
 
       <section className="rounded-3xl border border-zinc-200/80 bg-white p-5 shadow-xs dark:border-zinc-800/80 dark:bg-zinc-900/70">
         <span className="text-xs font-medium text-zinc-500 dark:text-zinc-400">
           Média mensal (6 meses)
         </span>
-        <p className="tabular-nums mt-2 text-2xl font-bold tracking-tight text-zinc-950 dark:text-zinc-50 lg:text-3xl">
+        <p className="tabular-nums mt-2 text-2xl font-bold tracking-tight text-zinc-950 dark:text-zinc-50">
           {formatCurrency(sixMonthAverageCents)}
         </p>
         <p className="mt-2 text-xs text-zinc-500 dark:text-zinc-400">
           {sixMonthAverageCents === 0
             ? 'Sem histórico suficiente ainda'
             : totalMonthCents <= sixMonthAverageCents
-              ? 'Abaixo ou na média dos últimos meses'
-              : 'Acima da média dos últimos meses'}
+              ? 'Dentro da média recente'
+              : 'Acima da média recente'}
         </p>
       </section>
 
@@ -373,7 +508,7 @@ export function App() {
               >
                 <CategoryIcon name={topCategorySummary.icon} className="h-4 w-4" />
               </span>
-              <span className="truncate text-lg font-bold tracking-tight text-zinc-950 dark:text-zinc-50 lg:text-xl">
+              <span className="truncate text-lg font-bold tracking-tight text-zinc-950 dark:text-zinc-50">
                 {topCategorySummary.name}
               </span>
             </div>
@@ -527,7 +662,7 @@ export function App() {
           <main className="flex-1">
             {activeTab === 'overview' && (
               <div className="space-y-4 lg:space-y-6">
-                {/* Mobile Hero Card */}
+                {/* Mobile Hero Card with Fixed vs Variable Summary */}
                 <section className="rounded-3xl border border-zinc-200/80 bg-white p-5 shadow-xs dark:border-zinc-800/80 dark:bg-zinc-900/70 md:hidden">
                   <div className="flex items-start justify-between gap-2">
                     <div>
@@ -557,6 +692,39 @@ export function App() {
                     )}
                   </div>
 
+                  {/* Fixed vs Variable mini bar */}
+                  {totalMonthCents > 0 && (
+                    <div className="mt-4 space-y-2 border-t border-zinc-100 pt-3.5 dark:border-zinc-800/80">
+                      <div className="flex h-2 w-full overflow-hidden rounded-full bg-zinc-100 dark:bg-zinc-800">
+                        <div
+                          className="h-full bg-emerald-500 transition-all duration-300"
+                          style={{ width: `${fixedPercent}%` }}
+                        />
+                        <div
+                          className="h-full bg-indigo-500 transition-all duration-300"
+                          style={{ width: `${variablePercent}%` }}
+                        />
+                      </div>
+                      <div className="flex items-center justify-between text-xs">
+                        <span className="inline-flex items-center gap-1.5 text-zinc-600 dark:text-zinc-300">
+                          <span className="h-2 w-2 rounded-full bg-emerald-500" />
+                          Fixos{' '}
+                          <strong className="tabular-nums font-semibold text-zinc-900 dark:text-zinc-100">
+                            {formatCurrency(fixedMonthCents)}
+                          </strong>
+                          <span className="text-zinc-400">({fixedPercent}%)</span>
+                        </span>
+                        <span className="inline-flex items-center gap-1.5 text-zinc-600 dark:text-zinc-300">
+                          <span className="h-2 w-2 rounded-full bg-indigo-500" />
+                          Variáveis{' '}
+                          <strong className="tabular-nums font-semibold text-zinc-900 dark:text-zinc-100">
+                            {formatCurrency(variableMonthCents)}
+                          </strong>
+                        </span>
+                      </div>
+                    </div>
+                  )}
+
                   <div className="mt-3 flex items-center justify-between border-t border-zinc-100 pt-3 text-xs text-zinc-500 dark:border-zinc-800/80 dark:text-zinc-400">
                     <span>
                       {monthExpenses.length}{' '}
@@ -577,30 +745,57 @@ export function App() {
                 <div className="grid grid-cols-1 gap-4 lg:grid-cols-12 lg:items-start lg:gap-6">
                   <div className="space-y-3 lg:col-span-7 xl:col-span-8">
                     {monthExpenses.length > 0 && (
-                      <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
-                        <div className="relative flex-1 sm:max-w-xs">
-                          <Search className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-zinc-400" />
-                          <input
-                            type="text"
-                            value={searchQuery}
-                            onChange={(e) => setSearchQuery(e.target.value)}
-                            placeholder="Buscar lançamentos..."
-                            className="h-10 w-full rounded-2xl border border-zinc-200/80 bg-white pr-9 pl-10 text-sm text-zinc-900 outline-none transition placeholder:text-zinc-400 focus:border-emerald-500 dark:border-zinc-800/80 dark:bg-zinc-900/70 dark:text-zinc-100 dark:placeholder:text-zinc-500"
-                          />
-                          {searchQuery && (
-                            <button
-                              type="button"
-                              onClick={() => setSearchQuery('')}
-                              aria-label="Limpar busca"
-                              className="absolute top-1/2 right-2.5 -translate-y-1/2 rounded-full p-1 text-zinc-400 hover:bg-zinc-100 hover:text-zinc-700 dark:hover:bg-zinc-800 dark:hover:text-zinc-200"
-                            >
-                              <X className="h-3.5 w-3.5" />
-                            </button>
+                      <div className="space-y-2.5">
+                        <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
+                          <div className="relative flex-1 sm:max-w-xs">
+                            <Search className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-zinc-400" />
+                            <input
+                              type="text"
+                              value={searchQuery}
+                              onChange={(e) => setSearchQuery(e.target.value)}
+                              placeholder="Buscar lançamentos..."
+                              className="h-10 w-full rounded-2xl border border-zinc-200/80 bg-white pr-9 pl-10 text-sm text-zinc-900 outline-none transition placeholder:text-zinc-400 focus:border-emerald-500 dark:border-zinc-800/80 dark:bg-zinc-900/70 dark:text-zinc-100 dark:placeholder:text-zinc-500"
+                            />
+                            {searchQuery && (
+                              <button
+                                type="button"
+                                onClick={() => setSearchQuery('')}
+                                aria-label="Limpar busca"
+                                className="absolute top-1/2 right-2.5 -translate-y-1/2 rounded-full p-1 text-zinc-400 hover:bg-zinc-100 hover:text-zinc-700 dark:hover:bg-zinc-800 dark:hover:text-zinc-200"
+                              >
+                                <X className="h-3.5 w-3.5" />
+                              </button>
+                            )}
+                          </div>
+
+                          {fixedCount > 0 && (
+                            <div className="inline-flex rounded-xl border border-zinc-200/80 bg-white p-1 dark:border-zinc-800/80 dark:bg-zinc-900/70">
+                              {(
+                                [
+                                  { id: 'all', label: 'Todos' },
+                                  { id: 'fixed', label: 'Fixos' },
+                                  { id: 'variable', label: 'Variáveis' },
+                                ] as const
+                              ).map((option) => (
+                                <button
+                                  key={option.id}
+                                  type="button"
+                                  onClick={() => setTypeFilter(option.id)}
+                                  className={`rounded-lg px-2.5 py-1 text-xs font-medium transition ${
+                                    typeFilter === option.id
+                                      ? 'bg-zinc-900 text-zinc-50 dark:bg-zinc-100 dark:text-zinc-950'
+                                      : 'text-zinc-500 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-200'
+                                  }`}
+                                >
+                                  {option.label}
+                                </button>
+                              ))}
+                            </div>
                           )}
                         </div>
 
                         {activeMonthCategoryIds.size > 1 && (
-                          <div className="flex gap-1.5 overflow-x-auto pb-1 sm:pb-0">
+                          <div className="flex gap-1.5 overflow-x-auto pb-1">
                             <button
                               type="button"
                               onClick={() => setCategoryFilter(null)}
@@ -655,7 +850,7 @@ export function App() {
                           <p className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">
                             {monthExpenses.length === 0
                               ? 'Registre seu primeiro gasto em segundos para começar o acompanhamento.'
-                              : 'Tente limpar a busca ou selecionar outra categoria.'}
+                              : 'Tente limpar a busca ou selecionar outro filtro.'}
                           </p>
                           {monthExpenses.length === 0 ? (
                             <button
@@ -672,6 +867,7 @@ export function App() {
                               onClick={() => {
                                 setSearchQuery('');
                                 setCategoryFilter(null);
+                                setTypeFilter('all');
                               }}
                               className="mt-4 rounded-xl border border-zinc-200 bg-white px-4 py-2 text-xs font-medium text-zinc-700 transition hover:bg-zinc-100 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-200"
                             >
@@ -697,9 +893,19 @@ export function App() {
                               </span>
 
                               <div className="min-w-0 flex-1">
-                                <p className="truncate text-sm font-medium text-zinc-900 dark:text-zinc-100">
-                                  {expense.description}
-                                </p>
+                                <div className="flex items-center gap-1.5">
+                                  <p className="truncate text-sm font-medium text-zinc-900 dark:text-zinc-100">
+                                    {expense.description}
+                                  </p>
+                                  {expense.isFixed && (
+                                    <span className="inline-flex shrink-0 items-center gap-0.5 rounded-full bg-emerald-500/15 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-600 dark:text-emerald-400">
+                                      <Repeat className="h-2.5 w-2.5" />
+                                      {expense.installmentNumber && expense.totalInstallments
+                                        ? `${expense.installmentNumber}/${expense.totalInstallments}`
+                                        : 'Fixo'}
+                                    </span>
+                                  )}
+                                </div>
                                 <p className="text-xs text-zinc-500 dark:text-zinc-400">
                                   {cat?.name ?? 'Sem categoria'} · {formatDayLabel(expense.date)}
                                 </p>

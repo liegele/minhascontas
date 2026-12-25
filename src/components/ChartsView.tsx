@@ -31,18 +31,29 @@ export function ChartsView({
   categories,
 }: ChartsViewProps) {
   const monthKeys = getLastNMonthKeys(selectedMonthKey, 6);
-  const totalsByMonth = new Map<string, number>();
+  const totalsByMonth = new Map<string, { fixedCents: number; variableCents: number }>();
 
   for (const exp of recentExpenses) {
-    totalsByMonth.set(exp.monthKey, (totalsByMonth.get(exp.monthKey) ?? 0) + exp.amountCents);
+    const prev = totalsByMonth.get(exp.monthKey) ?? { fixedCents: 0, variableCents: 0 };
+    if (exp.isFixed) {
+      prev.fixedCents += exp.amountCents;
+    } else {
+      prev.variableCents += exp.amountCents;
+    }
+    totalsByMonth.set(exp.monthKey, prev);
   }
 
-  const monthlySeries = monthKeys.map((key) => ({
-    monthKey: key,
-    label: formatShortMonthLabel(key),
-    totalCents: totalsByMonth.get(key) ?? 0,
-    isSelected: key === selectedMonthKey,
-  }));
+  const monthlySeries = monthKeys.map((key) => {
+    const entry = totalsByMonth.get(key) ?? { fixedCents: 0, variableCents: 0 };
+    return {
+      monthKey: key,
+      label: formatShortMonthLabel(key),
+      fixedCents: entry.fixedCents,
+      variableCents: entry.variableCents,
+      totalCents: entry.fixedCents + entry.variableCents,
+      isSelected: key === selectedMonthKey,
+    };
+  });
 
   const nonZeroMonths = monthlySeries.filter((m) => m.totalCents > 0);
   const averageCents =
@@ -55,23 +66,28 @@ export function ChartsView({
   return (
     <div className="grid grid-cols-1 gap-4 lg:grid-cols-12 lg:items-start lg:gap-6">
       <section className="rounded-3xl border border-zinc-200/80 bg-white p-4 dark:border-zinc-800/80 dark:bg-zinc-900/60 lg:col-span-7 lg:p-6">
-        <div className="mb-4 flex items-baseline justify-between gap-2">
+        <div className="mb-4 flex flex-wrap items-baseline justify-between gap-2">
           <div>
             <h2 className="text-sm font-semibold text-zinc-900 dark:text-zinc-100 lg:text-base">
               Evolução mensal (6 meses)
             </h2>
             <p className="text-xs text-zinc-500 dark:text-zinc-400">
               {averageCents > 0
-                ? `Média dos meses com lançamentos: ${formatCurrency(averageCents)}`
+                ? `Média mensal: ${formatCurrency(averageCents)}`
                 : 'Registre gastos para visualizar a tendência'}
             </p>
           </div>
-          {averageCents > 0 && (
-            <span className="hidden items-center gap-1.5 text-[11px] text-zinc-500 dark:text-zinc-400 sm:inline-flex">
-              <span className="h-0.5 w-3 border-t border-dashed border-zinc-500" />
-              Média
+
+          <div className="flex items-center gap-3 text-[11px] text-zinc-500 dark:text-zinc-400">
+            <span className="inline-flex items-center gap-1.5">
+              <span className="h-2.5 w-2.5 rounded-xs bg-emerald-500" />
+              Fixos
             </span>
-          )}
+            <span className="inline-flex items-center gap-1.5">
+              <span className="h-2.5 w-2.5 rounded-xs bg-indigo-500" />
+              Variáveis
+            </span>
+          </div>
         </div>
 
         <div className="h-56 w-full lg:h-72">
@@ -97,11 +113,25 @@ export function ChartsView({
                   if (!active || !payload?.length) return null;
                   const item = payload[0].payload as (typeof monthlySeries)[number];
                   return (
-                    <div className="rounded-xl border border-zinc-200 bg-white px-3 py-2 text-xs shadow-lg dark:border-zinc-800 dark:bg-zinc-950">
+                    <div className="min-w-36 rounded-xl border border-zinc-200 bg-white px-3 py-2.5 text-xs shadow-lg dark:border-zinc-800 dark:bg-zinc-950">
                       <p className="font-medium text-zinc-500 dark:text-zinc-400">{item.label}</p>
                       <p className="tabular-nums mt-0.5 text-sm font-semibold text-zinc-900 dark:text-zinc-100">
                         {formatCurrency(item.totalCents)}
                       </p>
+                      <div className="mt-1.5 space-y-0.5 border-t border-zinc-100 pt-1.5 dark:border-zinc-800">
+                        <div className="flex items-center justify-between gap-3">
+                          <span className="text-emerald-600 dark:text-emerald-400">Fixos</span>
+                          <span className="tabular-nums font-medium text-zinc-700 dark:text-zinc-300">
+                            {formatCurrency(item.fixedCents)}
+                          </span>
+                        </div>
+                        <div className="flex items-center justify-between gap-3">
+                          <span className="text-indigo-600 dark:text-indigo-400">Variáveis</span>
+                          <span className="tabular-nums font-medium text-zinc-700 dark:text-zinc-300">
+                            {formatCurrency(item.variableCents)}
+                          </span>
+                        </div>
+                      </div>
                     </div>
                   );
                 }}
@@ -114,12 +144,21 @@ export function ChartsView({
                   strokeOpacity={0.6}
                 />
               )}
-              <Bar dataKey="totalCents" radius={[10, 10, 4, 4]} maxBarSize={44}>
+              <Bar dataKey="fixedCents" stackId="expenses" maxBarSize={44} radius={[0, 0, 4, 4]}>
                 {monthlySeries.map((entry) => (
                   <Cell
-                    key={entry.monthKey}
-                    fill={entry.isSelected ? '#10b981' : '#3f3f46'}
-                    fillOpacity={entry.totalCents > 0 ? 1 : 0.25}
+                    key={`fixed-${entry.monthKey}`}
+                    fill="#10b981"
+                    fillOpacity={entry.isSelected ? 1 : 0.45}
+                  />
+                ))}
+              </Bar>
+              <Bar dataKey="variableCents" stackId="expenses" maxBarSize={44} radius={[8, 8, 0, 0]}>
+                {monthlySeries.map((entry) => (
+                  <Cell
+                    key={`var-${entry.monthKey}`}
+                    fill="#6366f1"
+                    fillOpacity={entry.isSelected ? 1 : 0.45}
                   />
                 ))}
               </Bar>

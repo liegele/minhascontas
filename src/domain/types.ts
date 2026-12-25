@@ -31,6 +31,22 @@ export interface Category extends BaseEntity {
   order: number;
 }
 
+export interface RecurringExpense extends BaseEntity {
+  /** Stored as integer cents to avoid floating-point rounding issues. */
+  amountCents: number;
+  description: string;
+  categoryId: EntityId;
+  /** Day of month (1..31); clamped automatically for shorter months. */
+  dayOfMonth: number;
+  /** First month this fixed expense applies to (YYYY-MM). */
+  startMonthKey: string;
+  /** Inclusive end month (YYYY-MM), or null when indefinite. */
+  endMonthKey: string | null;
+  /** Total repetitions when finite (e.g. 12), or null when indefinite. */
+  totalInstallments: number | null;
+  active: boolean;
+}
+
 export interface Expense extends BaseEntity {
   /** Stored as integer cents to avoid floating-point rounding issues. */
   amountCents: number;
@@ -40,7 +56,17 @@ export interface Expense extends BaseEntity {
   date: string;
   /** Indexed month key for fast monthly queries: YYYY-MM */
   monthKey: string;
+  /** Whether this expense represents a fixed/recurring cost. */
+  isFixed?: boolean;
+  /** Reference to the RecurringExpense rule that generated this entry. */
+  recurringId?: EntityId | null;
+  /** 1-based installment index when generated from a finite recurring rule. */
+  installmentNumber?: number | null;
+  /** Total installments when generated from a finite recurring rule. */
+  totalInstallments?: number | null;
 }
+
+export type RecurringEditScope = 'single' | 'future';
 
 export interface CreateCategoryInput {
   name: string;
@@ -60,6 +86,10 @@ export interface CreateExpenseInput {
   description: string;
   categoryId: EntityId;
   date: string;
+  isFixed?: boolean;
+  recurringId?: EntityId | null;
+  installmentNumber?: number | null;
+  totalInstallments?: number | null;
 }
 
 export interface UpdateExpenseInput {
@@ -67,11 +97,25 @@ export interface UpdateExpenseInput {
   description?: string;
   categoryId?: EntityId;
   date?: string;
+  isFixed?: boolean;
+  recurringId?: EntityId | null;
+  installmentNumber?: number | null;
+  totalInstallments?: number | null;
+}
+
+export interface CreateRecurringExpenseInput {
+  amountCents: number;
+  description: string;
+  categoryId: EntityId;
+  date: string;
+  /** Optional finite number of months (>= 2); null/undefined for indefinite. */
+  repeatMonths?: number | null;
 }
 
 export interface BackupPayload {
-  version: 1;
+  version: 1 | 2;
   exportedAt: string;
   categories: Category[];
   expenses: Expense[];
+  recurringExpenses?: RecurringExpense[];
 }

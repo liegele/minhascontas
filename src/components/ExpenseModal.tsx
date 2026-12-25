@@ -1,13 +1,27 @@
 import { useEffect, useRef, useState } from 'react';
-import { Trash2, X } from 'lucide-react';
-import type { Category, Expense } from '@/domain/types';
+import { Repeat, Trash2, X } from 'lucide-react';
+import type { Category, Expense, RecurringEditScope } from '@/domain/types';
 import {
   formatCentsForInput,
+  formatShortMonthYear,
   getCurrentMonthKey,
+  getDayFromDate,
+  getMonthKeyFromDate,
   getTodayIsoDate,
   parseCurrencyInputToCents,
+  shiftMonthKey,
 } from '@/lib/format';
 import { CategoryIcon } from './CategoryIcon';
+
+export interface ExpenseModalSubmitPayload {
+  amountCents: number;
+  description: string;
+  categoryId: string;
+  date: string;
+  isFixed: boolean;
+  repeatMonths: number | null;
+  editScope: RecurringEditScope;
+}
 
 interface ExpenseModalProps {
   open: boolean;
@@ -15,13 +29,8 @@ interface ExpenseModalProps {
   selectedMonthKey: string;
   editingExpense: Expense | null;
   onClose: () => void;
-  onSave: (data: {
-    amountCents: number;
-    description: string;
-    categoryId: string;
-    date: string;
-  }) => Promise<void>;
-  onDelete?: (id: string) => Promise<void>;
+  onSave: (data: ExpenseModalSubmitPayload) => Promise<void>;
+  onDelete?: (id: string, scope: RecurringEditScope) => Promise<void>;
 }
 
 function getDefaultDateForMonth(monthKey: string): string {
@@ -44,8 +53,14 @@ export function ExpenseModal({
   const [description, setDescription] = useState('');
   const [categoryId, setCategoryId] = useState('');
   const [date, setDate] = useState(getTodayIsoDate());
+  const [isFixed, setIsFixed] = useState(false);
+  const [hasEndLimit, setHasEndLimit] = useState(false);
+  const [repeatMonths, setRepeatMonths] = useState(12);
+  const [editScope, setEditScope] = useState<RecurringEditScope>('single');
   const [submitting, setSubmitting] = useState(false);
   const amountInputRef = useRef<HTMLInputElement>(null);
+
+  const isEditingRecurring = Boolean(editingExpense?.recurringId);
 
   useEffect(() => {
     if (!open) return;
@@ -55,11 +70,23 @@ export function ExpenseModal({
       setDescription(editingExpense.description);
       setCategoryId(editingExpense.categoryId);
       setDate(editingExpense.date);
+      setIsFixed(Boolean(editingExpense.isFixed));
+      const finite =
+        editingExpense.totalInstallments !== null &&
+        editingExpense.totalInstallments !== undefined &&
+        editingExpense.totalInstallments >= 2;
+      setHasEndLimit(finite);
+      setRepeatMonths(finite ? (editingExpense.totalInstallments ?? 12) : 12);
+      setEditScope('single');
     } else {
       setAmountCents(0);
       setDescription('');
       setCategoryId(categories[0]?.id ?? '');
       setDate(getDefaultDateForMonth(selectedMonthKey));
+      setIsFixed(false);
+      setHasEndLimit(false);
+      setRepeatMonths(12);
+      setEditScope('single');
     }
 
     const timer = window.setTimeout(() => {
@@ -81,7 +108,17 @@ export function ExpenseModal({
 
   if (!open) return null;
 
-  const canSubmit = amountCents > 0 && Boolean(categoryId) && Boolean(date) && !submitting;
+  const validRepeatMonths =
+    !isFixed || !hasEndLimit || (Number.isFinite(repeatMonths) && repeatMonths >= 2 && repeatMonths <= 120);
+  const canSubmit =
+    amountCents > 0 && Boolean(categoryId) && Boolean(date) && validRepeatMonths && !submitting;
+
+  const startMonthKey = getMonthKeyFromDate(date);
+  const dayOfMonth = getDayFromDate(date);
+  const endMonthPreview =
+    hasEndLimit && repeatMonths >= 2
+      ? formatShortMonthYear(shiftMonthKey(startMonthKey, repeatMonths - 1))
+      : null;
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -95,6 +132,9 @@ export function ExpenseModal({
         description: description.trim() || selectedCategory?.name || 'Gasto',
         categoryId,
         date,
+        isFixed,
+        repeatMonths: isFixed && hasEndLimit ? Math.min(120, Math.max(2, repeatMonths)) : null,
+        editScope,
       });
       onClose();
     } finally {
@@ -106,7 +146,7 @@ export function ExpenseModal({
     if (!editingExpense || !onDelete || submitting) return;
     setSubmitting(true);
     try {
-      await onDelete(editingExpense.id);
+      await onDelete(editingExpense.id, editScope);
       onClose();
     } finally {
       setSubmitting(false);
@@ -119,13 +159,23 @@ export function ExpenseModal({
       onClick={onClose}
     >
       <div
-        className="w-full max-w-md rounded-t-3xl border border-zinc-200 bg-white p-5 shadow-2xl dark:border-zinc-800 dark:bg-zinc-950 sm:max-w-lg sm:rounded-3xl sm:p-6"
+        className="max-h-[92dvh] w-full max-w-md overflow-y-auto rounded-t-3xl border border-zinc-200 bg-white p-5 shadow-2xl dark:border-zinc-800 dark:bg-zinc-950 sm:max-w-lg sm:rounded-3xl sm:p-6"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="mb-4 flex items-center justify-between">
-          <h2 className="text-base font-semibold text-zinc-900 dark:text-zinc-100">
-            {editingExpense ? 'Editar gasto' : 'Novo gasto'}
-          </h2>
+          <div className="flex items-center gap-2">
+            <h2 className="text-base font-semibold text-zinc-900 dark:text-zinc-100">
+              {editingExpense ? 'Editar gasto' : 'Novo gasto'}
+            </h2>
+            {isEditingRecurring && (
+              <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 px-2 py-0.5 text-[11px] font-medium text-emerald-600 dark:text-emerald-400">
+                <Repeat className="h-3 w-3" />
+                {editingExpense?.installmentNumber && editingExpense?.totalInstallments
+                  ? `${editingExpense.installmentNumber}/${editingExpense.totalInstallments}`
+                  : 'Fixo'}
+              </span>
+            )}
+          </div>
           <button
             type="button"
             onClick={onClose}
@@ -163,7 +213,7 @@ export function ExpenseModal({
             <span className="mb-2 block text-xs font-medium text-zinc-500 dark:text-zinc-400">
               Categoria
             </span>
-            <div className="grid grid-cols-2 gap-2 max-h-44 overflow-y-auto pr-0.5">
+            <div className="grid max-h-40 grid-cols-2 gap-2 overflow-y-auto pr-0.5">
               {categories.map((cat) => {
                 const selected = cat.id === categoryId;
                 return (
@@ -202,7 +252,7 @@ export function ExpenseModal({
                 id="expense-description"
                 type="text"
                 maxLength={80}
-                placeholder="Ex.: Café, Uber, Mercado..."
+                placeholder="Ex.: Aluguel, Internet, Café..."
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
                 className="w-full rounded-xl border border-zinc-200 bg-zinc-50 px-3 py-2.5 text-sm text-zinc-950 outline-none transition focus:border-emerald-500 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-100"
@@ -225,6 +275,144 @@ export function ExpenseModal({
               />
             </div>
           </div>
+
+          {/* Fixed Expense Toggle (Create or Convert non-fixed expense) */}
+          {!isEditingRecurring ? (
+            <div className="rounded-2xl border border-zinc-200 bg-zinc-50/80 p-3.5 dark:border-zinc-800 dark:bg-zinc-900/70">
+              <div className="flex items-center justify-between gap-3">
+                <div className="flex items-center gap-2.5">
+                  <span
+                    className={`flex h-8 w-8 items-center justify-center rounded-xl transition ${
+                      isFixed
+                        ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400'
+                        : 'bg-zinc-200/70 text-zinc-500 dark:bg-zinc-800 dark:text-zinc-400'
+                    }`}
+                  >
+                    <Repeat className="h-4 w-4" />
+                  </span>
+                  <div>
+                    <p className="text-sm font-medium text-zinc-900 dark:text-zinc-100">
+                      Gasto fixo mensal
+                    </p>
+                    <p className="text-[11px] text-zinc-500 dark:text-zinc-400">
+                      {isFixed
+                        ? `Repete automaticamente todo dia ${dayOfMonth}`
+                        : 'Lançar automaticamente nos próximos meses'}
+                    </p>
+                  </div>
+                </div>
+
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={isFixed}
+                  aria-label="Ativar gasto fixo mensal"
+                  onClick={() => setIsFixed((prev) => !prev)}
+                  className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors ${
+                    isFixed ? 'bg-emerald-500' : 'bg-zinc-300 dark:bg-zinc-700'
+                  }`}
+                >
+                  <span
+                    className={`inline-block h-4 w-4 transform rounded-full bg-white shadow-xs transition-transform ${
+                      isFixed ? 'translate-x-6' : 'translate-x-1'
+                    }`}
+                  />
+                </button>
+              </div>
+
+              {isFixed && (
+                <div className="mt-3.5 space-y-2.5 border-t border-zinc-200/80 pt-3 dark:border-zinc-800">
+                  <div className="grid grid-cols-2 gap-1.5 rounded-xl bg-zinc-200/60 p-1 dark:bg-zinc-950">
+                    <button
+                      type="button"
+                      onClick={() => setHasEndLimit(false)}
+                      className={`rounded-lg py-1.5 text-xs font-medium transition ${
+                        !hasEndLimit
+                          ? 'bg-white text-zinc-950 shadow-xs dark:bg-zinc-800 dark:text-zinc-50'
+                          : 'text-zinc-600 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-200'
+                      }`}
+                    >
+                      Sem prazo
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setHasEndLimit(true)}
+                      className={`rounded-lg py-1.5 text-xs font-medium transition ${
+                        hasEndLimit
+                          ? 'bg-white text-zinc-950 shadow-xs dark:bg-zinc-800 dark:text-zinc-50'
+                          : 'text-zinc-600 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-200'
+                      }`}
+                    >
+                      Por X meses
+                    </button>
+                  </div>
+
+                  {hasEndLimit && (
+                    <div className="flex items-center justify-between gap-3">
+                      <label
+                        htmlFor="repeat-months"
+                        className="text-xs font-medium text-zinc-600 dark:text-zinc-300"
+                      >
+                        Repetir por quantos meses?
+                      </label>
+                      <div className="flex items-center gap-2">
+                        <input
+                          id="repeat-months"
+                          type="number"
+                          min={2}
+                          max={120}
+                          value={repeatMonths}
+                          onChange={(e) =>
+                            setRepeatMonths(
+                              e.target.value === '' ? 0 : Number.parseInt(e.target.value, 10),
+                            )
+                          }
+                          className="tabular-nums w-20 rounded-xl border border-zinc-200 bg-white px-2.5 py-1.5 text-center text-sm font-semibold text-zinc-950 outline-none focus:border-emerald-500 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-100"
+                        />
+                        <span className="text-xs text-zinc-500 dark:text-zinc-400">meses</span>
+                      </div>
+                    </div>
+                  )}
+
+                  {hasEndLimit && endMonthPreview && (
+                    <p className="text-[11px] text-zinc-500 dark:text-zinc-400">
+                      De {formatShortMonthYear(startMonthKey)} até {endMonthPreview}
+                    </p>
+                  )}
+                </div>
+              )}
+            </div>
+          ) : (
+            <div className="rounded-2xl border border-zinc-200 bg-zinc-50/80 p-3.5 dark:border-zinc-800 dark:bg-zinc-900/70">
+              <p className="mb-2 text-xs font-medium text-zinc-600 dark:text-zinc-300">
+                Aplicar alteração ou exclusão em:
+              </p>
+              <div className="grid grid-cols-2 gap-1.5 rounded-xl bg-zinc-200/60 p-1 dark:bg-zinc-950">
+                <button
+                  type="button"
+                  onClick={() => setEditScope('single')}
+                  className={`rounded-lg py-1.5 text-xs font-medium transition ${
+                    editScope === 'single'
+                      ? 'bg-white text-zinc-950 shadow-xs dark:bg-zinc-800 dark:text-zinc-50'
+                      : 'text-zinc-600 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-200'
+                  }`}
+                >
+                  Apenas este mês
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setEditScope('future')}
+                  className={`rounded-lg py-1.5 text-xs font-medium transition ${
+                    editScope === 'future'
+                      ? 'bg-white text-zinc-950 shadow-xs dark:bg-zinc-800 dark:text-zinc-50'
+                      : 'text-zinc-600 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-200'
+                  }`}
+                >
+                  Este e próximos
+                </button>
+              </div>
+            </div>
+          )}
 
           <div className="safe-bottom flex items-center gap-2 pt-2">
             {editingExpense && onDelete && (

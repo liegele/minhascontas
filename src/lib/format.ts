@@ -44,6 +44,26 @@ export function getMonthKeyFromDate(isoDate: string): string {
   return isoDate.slice(0, 7);
 }
 
+export function getDayFromDate(isoDate: string): number {
+  const parsed = Number.parseInt(isoDate.slice(8, 10), 10);
+  return Number.isFinite(parsed) && parsed >= 1 && parsed <= 31 ? parsed : 1;
+}
+
+export function clampDayToMonth(monthKey: string, dayOfMonth: number): string {
+  const [yearStr, monthStr] = monthKey.split('-');
+  const year = Number(yearStr);
+  const month = Number(monthStr);
+  const lastDay = new Date(year, month, 0).getDate();
+  const clampedDay = Math.min(Math.max(1, dayOfMonth), lastDay);
+  return `${monthKey}-${String(clampedDay).padStart(2, '0')}`;
+}
+
+export function monthKeyDiff(startMonthKey: string, targetMonthKey: string): number {
+  const [sy, sm] = startMonthKey.split('-').map(Number);
+  const [ty, tm] = targetMonthKey.split('-').map(Number);
+  return (ty - sy) * 12 + (tm - sm);
+}
+
 export function getCurrentMonthKey(): string {
   return getMonthKeyFromDate(getTodayIsoDate());
 }
@@ -83,6 +103,11 @@ export function formatShortMonthLabel(monthKey: string): string {
     .format(date)
     .replace('.', '');
   return label.charAt(0).toUpperCase() + label.slice(1);
+}
+
+export function formatShortMonthYear(monthKey: string): string {
+  const [yearStr] = monthKey.split('-');
+  return `${formatShortMonthLabel(monthKey)} ${yearStr}`;
 }
 
 export function formatDayLabel(isoDate: string): string {
