@@ -1117,7 +1117,9 @@ export function App() {
                                   )}
                                 </div>
                                 <p className="text-xs text-zinc-500 dark:text-zinc-400">
-                                  {cat?.name ?? 'Sem categoria'} · {formatDayLabel(expense.date)}
+                                  {cat?.name ?? 'Sem categoria'} ·{' '}
+                                  {expense.isFixed ? 'Venc. ' : ''}
+                                  {formatDayLabel(expense.date)}
                                 </p>
                               </div>
 

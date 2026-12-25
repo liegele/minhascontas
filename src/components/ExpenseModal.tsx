@@ -264,7 +264,7 @@ export function ExpenseModal({
                 htmlFor="expense-date"
                 className="mb-1.5 block text-xs font-medium text-zinc-500 dark:text-zinc-400"
               >
-                Data
+                Data de vencimento
               </label>
               <input
                 id="expense-date"
@@ -296,7 +296,7 @@ export function ExpenseModal({
                     </p>
                     <p className="text-[11px] text-zinc-500 dark:text-zinc-400">
                       {isFixed
-                        ? `Repete automaticamente todo dia ${dayOfMonth}`
+                        ? `Vence todo dia ${dayOfMonth} automaticamente`
                         : 'Lançar automaticamente nos próximos meses'}
                     </p>
                   </div>
