@@ -45,7 +45,7 @@ export function CategoryBreakdownCard({
     .sort((a, b) => b.amountCents - a.amountCents);
 
   return (
-    <section className="rounded-3xl border border-zinc-200/80 bg-white p-4 dark:border-zinc-800/80 dark:bg-zinc-900/60 lg:p-5">
+    <section className="rounded-3xl border border-zinc-200/80 bg-white p-4 dark:border-line-dark dark:bg-surface-dark lg:p-5">
       <div className="mb-3.5 flex items-baseline justify-between">
         <h2 className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">{title}</h2>
         <span className="tabular-nums text-xs font-medium text-zinc-500 dark:text-zinc-400">
@@ -73,9 +73,9 @@ export function CategoryBreakdownCard({
                   : {})}
                 className={`block w-full space-y-1.5 rounded-xl text-left transition ${
                   onSelectCategory
-                    ? '-mx-1.5 p-1.5 hover:bg-zinc-100/80 dark:hover:bg-zinc-800/60'
+                    ? '-mx-1.5 p-1.5 hover:bg-zinc-100/80 dark:hover:bg-elevated-dark'
                     : ''
-                } ${isSelected ? 'bg-zinc-100 dark:bg-zinc-800/80' : ''}`}
+                } ${isSelected ? 'bg-zinc-100 dark:bg-selected-dark' : ''}`}
               >
                 <div className="flex items-center justify-between gap-2 text-sm">
                   <div className="flex min-w-0 items-center gap-2">
@@ -99,7 +99,7 @@ export function CategoryBreakdownCard({
                   </div>
                 </div>
 
-                <div className="h-2 w-full overflow-hidden rounded-full bg-zinc-100 dark:bg-zinc-800">
+                <div className="h-2 w-full overflow-hidden rounded-full bg-zinc-100 dark:bg-elevated-dark">
                   <div
                     className="h-full rounded-full transition-all duration-300"
                     style={{
@@ -115,7 +115,7 @@ export function CategoryBreakdownCard({
       )}
 
       {footerAction && (
-        <div className="mt-4 border-t border-zinc-100 pt-3 dark:border-zinc-800/80">
+        <div className="mt-4 border-t border-zinc-100 pt-3 dark:border-line-dark">
           {footerAction}
         </div>
       )}

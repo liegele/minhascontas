@@ -20,7 +20,7 @@ export function applyTheme(theme: ThemeMode): void {
 
   const metaThemeColor = document.querySelector('meta[name="theme-color"]');
   if (metaThemeColor) {
-    metaThemeColor.setAttribute('content', isDark ? '#09090b' : '#fafafa');
+    metaThemeColor.setAttribute('content', isDark ? '#1e1f21' : '#fafafa');
   }
 
   try {

@@ -111,7 +111,7 @@ export function AccountModal({
       onClick={onClose}
     >
       <div
-        className="w-full max-w-md rounded-t-3xl border border-zinc-200 bg-white p-5 shadow-2xl dark:border-zinc-800 dark:bg-zinc-950 sm:rounded-3xl sm:p-6"
+        className="w-full max-w-md rounded-t-3xl border border-zinc-200 bg-white p-5 shadow-2xl dark:border-line-dark dark:bg-surface-dark sm:rounded-3xl sm:p-6"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="mb-4 flex items-center justify-between">
@@ -133,14 +133,14 @@ export function AccountModal({
             type="button"
             onClick={onClose}
             aria-label="Fechar"
-            className="flex h-8 w-8 items-center justify-center rounded-full text-zinc-500 transition hover:bg-zinc-100 dark:text-zinc-400 dark:hover:bg-zinc-800"
+            className="flex h-8 w-8 items-center justify-center rounded-full text-zinc-500 transition hover:bg-zinc-100 dark:text-zinc-400 dark:hover:bg-elevated-dark"
           >
             <X className="h-4 w-4" />
           </button>
         </div>
 
         {!isAppwriteConfigured ? (
-          <div className="space-y-3 rounded-2xl border border-zinc-200 bg-zinc-50 p-4 text-xs text-zinc-600 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-300">
+          <div className="space-y-3 rounded-2xl border border-zinc-200 bg-zinc-50 p-4 text-xs text-zinc-600 dark:border-line-dark dark:bg-canvas-dark dark:text-zinc-300">
             <div className="flex items-center gap-2 font-semibold text-zinc-900 dark:text-zinc-100">
               <CloudOff className="h-4 w-4 text-zinc-400" />
               Appwrite ainda não configurado
@@ -150,7 +150,7 @@ export function AccountModal({
               variáveis de ambiente no Netlify (ou no arquivo <code className="font-mono">.env</code>{' '}
               local):
             </p>
-            <pre className="overflow-x-auto rounded-xl bg-zinc-900 p-3 font-mono text-[11px] text-zinc-200">
+            <pre className="overflow-x-auto rounded-xl bg-zinc-900 p-3 font-mono text-[11px] text-zinc-200 dark:bg-rail-dark">
 {`VITE_APPWRITE_ENDPOINT=https://cloud.appwrite.io/v1
 VITE_APPWRITE_PROJECT_ID=seu_project_id`}
             </pre>
@@ -161,11 +161,11 @@ VITE_APPWRITE_PROJECT_ID=seu_project_id`}
           </div>
         ) : user ? (
           <div className="space-y-4">
-            <div className="rounded-2xl border border-zinc-200 bg-zinc-50 p-4 dark:border-zinc-800 dark:bg-zinc-900">
+            <div className="rounded-2xl border border-zinc-200 bg-zinc-50 p-4 dark:border-line-dark dark:bg-canvas-dark">
               <p className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">{user.name}</p>
               <p className="text-xs text-zinc-500 dark:text-zinc-400">{user.email}</p>
 
-              <div className="mt-3 flex items-center justify-between border-t border-zinc-200/80 pt-3 text-xs dark:border-zinc-800">
+              <div className="mt-3 flex items-center justify-between border-t border-zinc-200/80 pt-3 text-xs dark:border-line-dark">
                 <span className="inline-flex items-center gap-1.5 text-zinc-600 dark:text-zinc-300">
                   {syncState === 'syncing' ? (
                     <>
@@ -223,7 +223,7 @@ VITE_APPWRITE_PROJECT_ID=seu_project_id`}
                 type="button"
                 onClick={() => void handleSignOut()}
                 disabled={submitting}
-                className="flex h-11 items-center justify-center gap-1.5 rounded-2xl border border-zinc-200 bg-zinc-50 px-4 text-sm font-medium text-zinc-700 transition hover:bg-zinc-100 active:scale-95 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-300 dark:hover:bg-zinc-800"
+                className="flex h-11 items-center justify-center gap-1.5 rounded-2xl border border-zinc-200 bg-zinc-50 px-4 text-sm font-medium text-zinc-700 transition hover:bg-zinc-100 active:scale-95 dark:border-line-dark dark:bg-canvas-dark dark:text-zinc-300 dark:hover:bg-elevated-dark"
               >
                 <LogOut className="h-4 w-4" />
                 Sair
@@ -232,7 +232,7 @@ VITE_APPWRITE_PROJECT_ID=seu_project_id`}
           </div>
         ) : (
           <form onSubmit={handleSubmit} className="space-y-4">
-            <div className="grid grid-cols-2 gap-1.5 rounded-xl bg-zinc-200/60 p-1 dark:bg-zinc-900">
+            <div className="grid grid-cols-2 gap-1.5 rounded-xl bg-zinc-200/60 p-1 dark:bg-canvas-dark">
               <button
                 type="button"
                 onClick={() => {
@@ -241,7 +241,7 @@ VITE_APPWRITE_PROJECT_ID=seu_project_id`}
                 }}
                 className={`rounded-lg py-1.5 text-xs font-medium transition ${
                   mode === 'login'
-                    ? 'bg-white text-zinc-900 shadow-xs dark:bg-zinc-800 dark:text-zinc-100'
+                    ? 'bg-white text-zinc-900 shadow-xs dark:bg-selected-dark dark:text-zinc-100'
                     : 'text-zinc-600 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-200'
                 }`}
               >
@@ -255,7 +255,7 @@ VITE_APPWRITE_PROJECT_ID=seu_project_id`}
                 }}
                 className={`rounded-lg py-1.5 text-xs font-medium transition ${
                   mode === 'signup'
-                    ? 'bg-white text-zinc-900 shadow-xs dark:bg-zinc-800 dark:text-zinc-100'
+                    ? 'bg-white text-zinc-900 shadow-xs dark:bg-selected-dark dark:text-zinc-100'
                     : 'text-zinc-600 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-200'
                 }`}
               >
@@ -284,7 +284,7 @@ VITE_APPWRITE_PROJECT_ID=seu_project_id`}
                   placeholder="Seu nome"
                   value={name}
                   onChange={(e) => setName(e.target.value)}
-                  className="w-full rounded-xl border border-zinc-200 bg-zinc-50 px-3.5 py-2.5 text-sm text-zinc-950 outline-none transition focus:border-blue-500 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-100"
+                  className="w-full rounded-xl border border-zinc-200 bg-zinc-50 px-3.5 py-2.5 text-sm text-zinc-950 outline-none transition focus:border-blue-500 dark:border-line-dark dark:bg-canvas-dark dark:text-zinc-100"
                 />
               </div>
             )}
@@ -304,7 +304,7 @@ VITE_APPWRITE_PROJECT_ID=seu_project_id`}
                 placeholder="voce@exemplo.com"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                className="w-full rounded-xl border border-zinc-200 bg-zinc-50 px-3.5 py-2.5 text-sm text-zinc-950 outline-none transition focus:border-blue-500 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-100"
+                className="w-full rounded-xl border border-zinc-200 bg-zinc-50 px-3.5 py-2.5 text-sm text-zinc-950 outline-none transition focus:border-blue-500 dark:border-line-dark dark:bg-canvas-dark dark:text-zinc-100"
               />
             </div>
 
@@ -324,7 +324,7 @@ VITE_APPWRITE_PROJECT_ID=seu_project_id`}
                 placeholder="Mínimo 8 caracteres"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                className="w-full rounded-xl border border-zinc-200 bg-zinc-50 px-3.5 py-2.5 text-sm text-zinc-950 outline-none transition focus:border-blue-500 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-100"
+                className="w-full rounded-xl border border-zinc-200 bg-zinc-50 px-3.5 py-2.5 text-sm text-zinc-950 outline-none transition focus:border-blue-500 dark:border-line-dark dark:bg-canvas-dark dark:text-zinc-100"
               />
             </div>
 

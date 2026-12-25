@@ -2,6 +2,15 @@
 
 @custom-variant dark (&:where(.dark, .dark *));
 
+@theme {
+  --color-canvas-dark: #1e1f21;
+  --color-rail-dark: #191a1c;
+  --color-surface-dark: #26282b;
+  --color-elevated-dark: #2e3034;
+  --color-selected-dark: #36383d;
+  --color-line-dark: #323438;
+}
+
 @layer base {
   html {
     color-scheme: light;

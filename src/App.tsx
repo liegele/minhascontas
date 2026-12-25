@@ -622,7 +622,7 @@ export function App() {
 
   const kpiCards = (
     <div className="hidden md:grid md:grid-cols-2 md:gap-4 xl:grid-cols-4">
-      <section className="rounded-3xl border border-zinc-200/80 bg-white p-5 shadow-xs dark:border-zinc-800/80 dark:bg-zinc-900/70">
+      <section className="rounded-3xl border border-zinc-200/80 bg-white p-5 shadow-xs dark:border-line-dark dark:bg-surface-dark">
         <div className="flex items-start justify-between gap-2">
           <span className="text-xs font-medium text-zinc-500 dark:text-zinc-400">
             Total no mês
@@ -665,7 +665,7 @@ export function App() {
         </p>
       </section>
 
-      <section className="rounded-3xl border border-zinc-200/80 bg-white p-5 shadow-xs dark:border-zinc-800/80 dark:bg-zinc-900/70">
+      <section className="rounded-3xl border border-zinc-200/80 bg-white p-5 shadow-xs dark:border-line-dark dark:bg-surface-dark">
         <span className="text-xs font-medium text-zinc-500 dark:text-zinc-400">
           Fixos vs. Variáveis
         </span>
@@ -687,7 +687,7 @@ export function App() {
             </p>
           </div>
         </div>
-        <div className="mt-2.5 flex h-2 w-full overflow-hidden rounded-full bg-zinc-100 dark:bg-zinc-800">
+        <div className="mt-2.5 flex h-2 w-full overflow-hidden rounded-full bg-zinc-100 dark:bg-elevated-dark">
           {totalMonthCents > 0 && (
             <>
               <div
@@ -703,7 +703,7 @@ export function App() {
         </div>
       </section>
 
-      <section className="rounded-3xl border border-zinc-200/80 bg-white p-5 shadow-xs dark:border-zinc-800/80 dark:bg-zinc-900/70">
+      <section className="rounded-3xl border border-zinc-200/80 bg-white p-5 shadow-xs dark:border-line-dark dark:bg-surface-dark">
         <span className="text-xs font-medium text-zinc-500 dark:text-zinc-400">
           Média mensal (6 meses)
         </span>
@@ -719,7 +719,7 @@ export function App() {
         </p>
       </section>
 
-      <section className="rounded-3xl border border-zinc-200/80 bg-white p-5 shadow-xs dark:border-zinc-800/80 dark:bg-zinc-900/70">
+      <section className="rounded-3xl border border-zinc-200/80 bg-white p-5 shadow-xs dark:border-line-dark dark:bg-surface-dark">
         <span className="text-xs font-medium text-zinc-500 dark:text-zinc-400">
           Maior categoria
         </span>
@@ -753,9 +753,9 @@ export function App() {
   );
 
   return (
-    <div className="min-h-dvh bg-zinc-50 text-zinc-950 transition-colors dark:bg-zinc-950 dark:text-zinc-50">
+    <div className="min-h-dvh bg-zinc-50 text-zinc-950 transition-colors dark:bg-canvas-dark dark:text-zinc-50">
       {/* Desktop Persistent Sidebar */}
-      <aside className="hidden lg:fixed lg:inset-y-0 lg:left-0 lg:z-20 lg:flex lg:w-64 lg:flex-col lg:border-r lg:border-zinc-200/80 lg:bg-white/70 lg:px-4 lg:py-6 lg:backdrop-blur-md dark:lg:border-zinc-800/80 dark:lg:bg-zinc-950/80">
+      <aside className="hidden lg:fixed lg:inset-y-0 lg:left-0 lg:z-20 lg:flex lg:w-64 lg:flex-col lg:border-r lg:border-zinc-200/80 lg:bg-white/70 lg:px-4 lg:py-6 lg:backdrop-blur-md dark:lg:border-line-dark dark:lg:bg-rail-dark">
         <div className="mb-6 flex items-center gap-3 px-2">
           <img
             src="/icons/icon.svg"
@@ -803,8 +803,8 @@ export function App() {
                 onClick={() => setActiveTab(item.id)}
                 className={`flex w-full items-center gap-3 rounded-2xl px-3.5 py-2.5 text-sm font-medium transition ${
                   isActive
-                    ? 'bg-zinc-200/80 text-zinc-900 dark:bg-zinc-800 dark:text-zinc-100'
-                    : 'text-zinc-600 hover:bg-zinc-100 hover:text-zinc-950 dark:text-zinc-400 dark:hover:bg-zinc-900 dark:hover:text-zinc-100'
+                    ? 'bg-zinc-200/80 text-zinc-900 dark:bg-selected-dark dark:text-zinc-100'
+                    : 'text-zinc-600 hover:bg-zinc-100 hover:text-zinc-950 dark:text-zinc-400 dark:hover:bg-elevated-dark dark:hover:text-zinc-100'
                 }`}
               >
                 <Icon className="h-4 w-4" />
@@ -814,11 +814,11 @@ export function App() {
           })}
         </nav>
 
-        <div className="space-y-1.5 border-t border-zinc-200/80 pt-4 dark:border-zinc-800/80">
+        <div className="space-y-1.5 border-t border-zinc-200/80 pt-4 dark:border-line-dark">
           <button
             type="button"
             onClick={() => setAccountModalOpen(true)}
-            className="flex w-full items-center justify-between gap-2 rounded-2xl border border-zinc-200/80 bg-zinc-50/80 px-3.5 py-2.5 text-left text-xs font-medium text-zinc-700 transition hover:bg-zinc-100 dark:border-zinc-800/80 dark:bg-zinc-900/70 dark:text-zinc-200 dark:hover:bg-zinc-800"
+            className="flex w-full items-center justify-between gap-2 rounded-2xl border border-zinc-200/80 bg-zinc-50/80 px-3.5 py-2.5 text-left text-xs font-medium text-zinc-700 transition hover:bg-zinc-100 dark:border-line-dark dark:bg-surface-dark dark:text-zinc-200 dark:hover:bg-elevated-dark"
           >
             <span className="flex min-w-0 items-center gap-2.5">
               {syncState === 'syncing' ? (
@@ -844,7 +844,7 @@ export function App() {
           <button
             type="button"
             onClick={() => setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'))}
-            className="flex w-full items-center justify-between rounded-2xl px-3.5 py-2.5 text-xs font-medium text-zinc-600 transition hover:bg-zinc-100 hover:text-zinc-950 dark:text-zinc-400 dark:hover:bg-zinc-900 dark:hover:text-zinc-100"
+            className="flex w-full items-center justify-between rounded-2xl px-3.5 py-2.5 text-xs font-medium text-zinc-600 transition hover:bg-zinc-100 hover:text-zinc-950 dark:text-zinc-400 dark:hover:bg-elevated-dark dark:hover:text-zinc-100"
           >
             <span className="flex items-center gap-2.5">
               {theme === 'dark' ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
@@ -855,7 +855,7 @@ export function App() {
           <button
             type="button"
             onClick={() => void handleExportBackup()}
-            className="flex w-full items-center gap-2.5 rounded-2xl px-3.5 py-2.5 text-xs font-medium text-zinc-600 transition hover:bg-zinc-100 hover:text-zinc-950 dark:text-zinc-400 dark:hover:bg-zinc-900 dark:hover:text-zinc-100"
+            className="flex w-full items-center gap-2.5 rounded-2xl px-3.5 py-2.5 text-xs font-medium text-zinc-600 transition hover:bg-zinc-100 hover:text-zinc-950 dark:text-zinc-400 dark:hover:bg-elevated-dark dark:hover:text-zinc-100"
           >
             <Download className="h-4 w-4" />
             Exportar backup JSON
@@ -895,7 +895,7 @@ export function App() {
                 type="button"
                 onClick={() => setAccountModalOpen(true)}
                 aria-label="Sincronização na nuvem"
-                className="relative flex h-10 w-10 items-center justify-center rounded-2xl border border-zinc-200/80 bg-white text-zinc-600 transition hover:bg-zinc-100 active:scale-95 dark:border-zinc-800/80 dark:bg-zinc-900 dark:text-zinc-300 dark:hover:bg-zinc-800"
+                className="relative flex h-10 w-10 items-center justify-center rounded-2xl border border-zinc-200/80 bg-white text-zinc-600 transition hover:bg-zinc-100 active:scale-95 dark:border-line-dark dark:bg-surface-dark dark:text-zinc-300 dark:hover:bg-elevated-dark"
               >
                 {syncState === 'syncing' ? (
                   <RefreshCw className="h-4 w-4 animate-spin text-blue-500" />
@@ -917,7 +917,7 @@ export function App() {
                 type="button"
                 onClick={() => setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'))}
                 aria-label={theme === 'dark' ? 'Ativar modo claro' : 'Ativar modo escuro'}
-                className="flex h-10 w-10 items-center justify-center rounded-2xl border border-zinc-200/80 bg-white text-zinc-600 transition hover:bg-zinc-100 active:scale-95 dark:border-zinc-800/80 dark:bg-zinc-900 dark:text-zinc-300 dark:hover:bg-zinc-800"
+                className="flex h-10 w-10 items-center justify-center rounded-2xl border border-zinc-200/80 bg-white text-zinc-600 transition hover:bg-zinc-100 active:scale-95 dark:border-line-dark dark:bg-surface-dark dark:text-zinc-300 dark:hover:bg-elevated-dark"
               >
                 {theme === 'dark' ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
               </button>
@@ -953,7 +953,7 @@ export function App() {
             {activeTab === 'overview' && (
               <div className="space-y-4 lg:space-y-6">
                 {/* Mobile Hero Card with Fixed vs Variable Summary */}
-                <section className="rounded-3xl border border-zinc-200/80 bg-white p-5 shadow-xs dark:border-zinc-800/80 dark:bg-zinc-900/70 md:hidden">
+                <section className="rounded-3xl border border-zinc-200/80 bg-white p-5 shadow-xs dark:border-line-dark dark:bg-surface-dark md:hidden">
                   <div className="flex items-start justify-between gap-2">
                     <div>
                       <span className="text-xs font-medium text-zinc-500 dark:text-zinc-400">
@@ -984,8 +984,8 @@ export function App() {
 
                   {/* Fixed vs Variable mini bar */}
                   {totalMonthCents > 0 && (
-                    <div className="mt-4 space-y-2 border-t border-zinc-100 pt-3.5 dark:border-zinc-800/80">
-                      <div className="flex h-2 w-full overflow-hidden rounded-full bg-zinc-100 dark:bg-zinc-800">
+                    <div className="mt-4 space-y-2 border-t border-zinc-100 pt-3.5 dark:border-line-dark">
+                      <div className="flex h-2 w-full overflow-hidden rounded-full bg-zinc-100 dark:bg-elevated-dark">
                         <div
                           className="h-full bg-blue-500 transition-all duration-300"
                           style={{ width: `${fixedPercent}%` }}
@@ -1015,7 +1015,7 @@ export function App() {
                     </div>
                   )}
 
-                  <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-zinc-100 pt-3 text-xs text-zinc-500 dark:border-zinc-800/80 dark:text-zinc-400">
+                  <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-zinc-100 pt-3 text-xs text-zinc-500 dark:border-line-dark dark:text-zinc-400">
                     {unpaidCount > 0 ? (
                       <>
                         <span className="tabular-nums">
@@ -1105,14 +1105,14 @@ export function App() {
                               value={searchQuery}
                               onChange={(e) => setSearchQuery(e.target.value)}
                               placeholder="Buscar lançamentos..."
-                              className="h-10 w-full rounded-2xl border border-zinc-200/80 bg-white pr-9 pl-10 text-sm text-zinc-900 outline-none transition placeholder:text-zinc-400 focus:border-blue-500 dark:border-zinc-800/80 dark:bg-zinc-900/70 dark:text-zinc-100 dark:placeholder:text-zinc-500"
+                              className="h-10 w-full rounded-2xl border border-zinc-200/80 bg-white pr-9 pl-10 text-sm text-zinc-900 outline-none transition placeholder:text-zinc-400 focus:border-blue-500 dark:border-line-dark dark:bg-surface-dark dark:text-zinc-100 dark:placeholder:text-zinc-500"
                             />
                             {searchQuery && (
                               <button
                                 type="button"
                                 onClick={() => setSearchQuery('')}
                                 aria-label="Limpar busca"
-                                className="absolute top-1/2 right-2.5 -translate-y-1/2 rounded-full p-1 text-zinc-400 hover:bg-zinc-100 hover:text-zinc-700 dark:hover:bg-zinc-800 dark:hover:text-zinc-200"
+                                className="absolute top-1/2 right-2.5 -translate-y-1/2 rounded-full p-1 text-zinc-400 hover:bg-zinc-100 hover:text-zinc-700 dark:hover:bg-elevated-dark dark:hover:text-zinc-200"
                               >
                                 <X className="h-3.5 w-3.5" />
                               </button>
@@ -1120,7 +1120,7 @@ export function App() {
                           </div>
 
                           {(fixedCount > 0 || unpaidCount > 0) && (
-                            <div className="inline-flex flex-wrap rounded-xl border border-zinc-200/80 bg-white p-1 dark:border-zinc-800/80 dark:bg-zinc-900/70">
+                            <div className="inline-flex flex-wrap rounded-xl border border-zinc-200/80 bg-white p-1 dark:border-line-dark dark:bg-surface-dark">
                               {(
                                 [
                                   { id: 'all', label: 'Todos' },
@@ -1141,7 +1141,7 @@ export function App() {
                                   onClick={() => setTypeFilter(option.id)}
                                   className={`rounded-lg px-2.5 py-1 text-xs font-medium transition ${
                                     typeFilter === option.id
-                                      ? 'bg-zinc-200/90 text-zinc-900 dark:bg-zinc-800 dark:text-zinc-100'
+                                      ? 'bg-zinc-200/90 text-zinc-900 dark:bg-selected-dark dark:text-zinc-100'
                                       : 'text-zinc-500 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-200'
                                   }`}
                                 >
@@ -1159,8 +1159,8 @@ export function App() {
                               onClick={() => setCategoryFilter(null)}
                               className={`shrink-0 rounded-full px-3 py-1.5 text-xs font-medium transition ${
                                 categoryFilter === null
-                                  ? 'border border-zinc-300 bg-zinc-200/90 text-zinc-900 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100'
-                                  : 'border border-zinc-200 bg-white text-zinc-600 hover:border-zinc-300 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-400 dark:hover:border-zinc-700'
+                                  ? 'border border-zinc-300 bg-zinc-200/90 text-zinc-900 dark:border-zinc-600 dark:bg-selected-dark dark:text-zinc-100'
+                                  : 'border border-zinc-200 bg-white text-zinc-600 hover:border-zinc-300 dark:border-line-dark dark:bg-surface-dark dark:text-zinc-400 dark:hover:bg-elevated-dark'
                               }`}
                             >
                               Todas
@@ -1178,8 +1178,8 @@ export function App() {
                                   }
                                   className={`flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium transition ${
                                     categoryFilter === cat.id
-                                      ? 'border border-zinc-300 bg-zinc-200/90 text-zinc-900 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100'
-                                      : 'border border-zinc-200 bg-white text-zinc-600 hover:border-zinc-300 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-400 dark:hover:border-zinc-700'
+                                      ? 'border border-zinc-300 bg-zinc-200/90 text-zinc-900 dark:border-zinc-600 dark:bg-selected-dark dark:text-zinc-100'
+                                      : 'border border-zinc-200 bg-white text-zinc-600 hover:border-zinc-300 dark:border-line-dark dark:bg-surface-dark dark:text-zinc-400 dark:hover:bg-elevated-dark'
                                   }`}
                                 >
                                   <span
@@ -1196,8 +1196,8 @@ export function App() {
 
                     <section className="space-y-2">
                       {filteredExpenses.length === 0 ? (
-                        <div className="flex flex-col items-center justify-center rounded-3xl border border-dashed border-zinc-300 bg-white/50 px-6 py-12 text-center dark:border-zinc-800 dark:bg-zinc-900/30 lg:py-16">
-                          <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-zinc-100 text-zinc-500 dark:bg-zinc-900 dark:text-zinc-400">
+                        <div className="flex flex-col items-center justify-center rounded-3xl border border-dashed border-zinc-300 bg-white/50 px-6 py-12 text-center dark:border-line-dark dark:bg-surface-dark/50 lg:py-16">
+                          <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-zinc-100 text-zinc-500 dark:bg-elevated-dark dark:text-zinc-400">
                             <ReceiptText className="h-5 w-5" />
                           </div>
                           <p className="text-sm font-medium text-zinc-800 dark:text-zinc-200">
@@ -1227,7 +1227,7 @@ export function App() {
                                 setCategoryFilter(null);
                                 setTypeFilter('all');
                               }}
-                              className="mt-4 rounded-xl border border-zinc-200 bg-white px-4 py-2 text-xs font-medium text-zinc-700 transition hover:bg-zinc-100 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-200"
+                              className="mt-4 rounded-xl border border-zinc-200 bg-white px-4 py-2 text-xs font-medium text-zinc-700 transition hover:bg-zinc-100 dark:border-line-dark dark:bg-surface-dark dark:text-zinc-200 dark:hover:bg-elevated-dark"
                             >
                               Limpar filtros
                             </button>
@@ -1245,12 +1245,12 @@ export function App() {
                           return (
                             <div
                               key={expense.id}
-                              className={`flex w-full items-center gap-2.5 rounded-2xl border bg-white px-3 py-2.5 transition dark:bg-zinc-900/60 lg:px-3.5 lg:py-3 ${
+                              className={`flex w-full items-center gap-2.5 rounded-2xl border bg-white px-3 py-2.5 transition dark:bg-surface-dark lg:px-3.5 lg:py-3 ${
                                 isOverdue
                                   ? 'border-rose-500/35 hover:border-rose-500/50'
                                   : isDueToday
                                     ? 'border-amber-500/35 hover:border-amber-500/50'
-                                    : 'border-zinc-200/80 hover:border-zinc-300 dark:border-zinc-800/80 dark:hover:border-zinc-700'
+                                    : 'border-zinc-200/80 hover:border-zinc-300 dark:border-line-dark dark:hover:bg-elevated-dark'
                               }`}
                             >
                               <button
@@ -1269,7 +1269,7 @@ export function App() {
                                       ? 'border-rose-500 bg-rose-500/10 text-transparent hover:border-rose-400 hover:text-rose-500/70'
                                       : isDueToday
                                         ? 'border-amber-500 bg-amber-500/10 text-transparent hover:border-amber-400 hover:text-amber-500/70'
-                                        : 'border-zinc-300 bg-transparent text-transparent hover:border-blue-500 hover:text-blue-500/60 dark:border-zinc-700 dark:hover:border-blue-400'
+                                        : 'border-zinc-300 bg-transparent text-transparent hover:border-blue-500 hover:text-blue-500/60 dark:border-zinc-600 dark:hover:border-blue-400'
                                 }`}
                               >
                                 <Check className="h-3.5 w-3.5 stroke-[3]" />
@@ -1319,7 +1319,7 @@ export function App() {
                                       </span>
                                     )}
                                     {isDueSoon && (
-                                      <span className="inline-flex shrink-0 items-center rounded-full bg-zinc-200/80 px-1.5 py-0.5 text-[10px] font-medium text-zinc-700 dark:bg-zinc-800 dark:text-zinc-300">
+                                      <span className="inline-flex shrink-0 items-center rounded-full bg-zinc-200/80 px-1.5 py-0.5 text-[10px] font-medium text-zinc-700 dark:bg-selected-dark dark:text-zinc-300">
                                         {daysUntilDue === 1
                                           ? 'Amanhã'
                                           : `Em ${daysUntilDue} dias`}
@@ -1380,7 +1380,7 @@ export function App() {
                 {kpiCards}
                 <Suspense
                   fallback={
-                    <div className="rounded-3xl border border-zinc-200/80 bg-white p-8 text-center text-xs text-zinc-500 dark:border-zinc-800/80 dark:bg-zinc-900/60 dark:text-zinc-400">
+                    <div className="rounded-3xl border border-zinc-200/80 bg-white p-8 text-center text-xs text-zinc-500 dark:border-line-dark dark:bg-surface-dark dark:text-zinc-400">
                       Carregando gráficos...
                     </div>
                   }
@@ -1433,7 +1433,7 @@ export function App() {
                           setEditingCategory(cat);
                           setCategoryModalOpen(true);
                         }}
-                        className="flex w-full items-center gap-3 rounded-2xl border border-zinc-200/80 bg-white px-4 py-3.5 text-left transition hover:border-zinc-300 hover:bg-zinc-50/70 active:scale-[0.99] dark:border-zinc-800/80 dark:bg-zinc-900/60 dark:hover:border-zinc-700 dark:hover:bg-zinc-900"
+                        className="flex w-full items-center gap-3 rounded-2xl border border-zinc-200/80 bg-white px-4 py-3.5 text-left transition hover:border-zinc-300 hover:bg-zinc-50/70 active:scale-[0.99] dark:border-line-dark dark:bg-surface-dark dark:hover:bg-elevated-dark"
                       >
                         <span
                           className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-white"
@@ -1461,7 +1461,7 @@ export function App() {
                   })}
                 </div>
 
-                <section className="max-w-xl rounded-3xl border border-zinc-200/80 bg-white p-5 dark:border-zinc-800/80 dark:bg-zinc-900/60">
+                <section className="max-w-xl rounded-3xl border border-zinc-200/80 bg-white p-5 dark:border-line-dark dark:bg-surface-dark">
                   <div className="flex items-center justify-between gap-2">
                     <h3 className="text-xs font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
                       Nuvem & Backup local
@@ -1484,7 +1484,7 @@ export function App() {
                     <button
                       type="button"
                       onClick={() => void handleExportBackup()}
-                      className="flex items-center justify-center gap-2 rounded-xl border border-zinc-200 bg-zinc-50 px-3 py-2.5 text-xs font-medium text-zinc-800 transition hover:bg-zinc-100 active:scale-95 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-200 dark:hover:bg-zinc-800"
+                      className="flex items-center justify-center gap-2 rounded-xl border border-zinc-200 bg-zinc-50 px-3 py-2.5 text-xs font-medium text-zinc-800 transition hover:bg-zinc-100 active:scale-95 dark:border-line-dark dark:bg-canvas-dark dark:text-zinc-200 dark:hover:bg-elevated-dark"
                     >
                       <Download className="h-3.5 w-3.5" />
                       Exportar JSON
@@ -1492,7 +1492,7 @@ export function App() {
                     <button
                       type="button"
                       onClick={() => importInputRef.current?.click()}
-                      className="flex items-center justify-center gap-2 rounded-xl border border-zinc-200 bg-zinc-50 px-3 py-2.5 text-xs font-medium text-zinc-800 transition hover:bg-zinc-100 active:scale-95 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-200 dark:hover:bg-zinc-800"
+                      className="flex items-center justify-center gap-2 rounded-xl border border-zinc-200 bg-zinc-50 px-3 py-2.5 text-xs font-medium text-zinc-800 transition hover:bg-zinc-100 active:scale-95 dark:border-line-dark dark:bg-canvas-dark dark:text-zinc-200 dark:hover:bg-elevated-dark"
                     >
                       <Upload className="h-3.5 w-3.5" />
                       Importar JSON
@@ -1525,7 +1525,7 @@ export function App() {
       {/* Mobile-First Bottom Navigation */}
       <nav
         aria-label="Navegação principal"
-        className="safe-bottom fixed inset-x-0 bottom-0 z-20 border-t border-zinc-200/80 bg-white/90 px-4 pt-2 backdrop-blur-md dark:border-zinc-800/80 dark:bg-zinc-950/90 lg:hidden"
+        className="safe-bottom fixed inset-x-0 bottom-0 z-20 border-t border-zinc-200/80 bg-white/90 px-4 pt-2 backdrop-blur-md dark:border-line-dark dark:bg-rail-dark/95 lg:hidden"
       >
         <div className="mx-auto grid max-w-md grid-cols-3 gap-1">
           {navItems.map((item) => {

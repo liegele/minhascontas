@@ -80,7 +80,7 @@ export function CategoryModal({
       onClick={onClose}
     >
       <div
-        className="w-full max-w-md rounded-t-3xl border border-zinc-200 bg-white p-5 shadow-2xl dark:border-zinc-800 dark:bg-zinc-950 sm:max-w-lg sm:rounded-3xl sm:p-6"
+        className="w-full max-w-md rounded-t-3xl border border-zinc-200 bg-white p-5 shadow-2xl dark:border-line-dark dark:bg-surface-dark sm:max-w-lg sm:rounded-3xl sm:p-6"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="mb-4 flex items-center justify-between">
@@ -91,7 +91,7 @@ export function CategoryModal({
             type="button"
             onClick={onClose}
             aria-label="Fechar"
-            className="flex h-8 w-8 items-center justify-center rounded-full text-zinc-500 transition hover:bg-zinc-100 dark:text-zinc-400 dark:hover:bg-zinc-800"
+            className="flex h-8 w-8 items-center justify-center rounded-full text-zinc-500 transition hover:bg-zinc-100 dark:text-zinc-400 dark:hover:bg-elevated-dark"
           >
             <X className="h-4 w-4" />
           </button>
@@ -112,7 +112,7 @@ export function CategoryModal({
               placeholder="Nome da categoria"
               value={name}
               onChange={(e) => setName(e.target.value)}
-              className="h-12 flex-1 rounded-xl border border-zinc-200 bg-zinc-50 px-3.5 text-sm font-medium text-zinc-950 outline-none transition focus:border-blue-500 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-100"
+              className="h-12 flex-1 rounded-xl border border-zinc-200 bg-zinc-50 px-3.5 text-sm font-medium text-zinc-950 outline-none transition focus:border-blue-500 dark:border-line-dark dark:bg-canvas-dark dark:text-zinc-100"
             />
           </div>
 
@@ -129,7 +129,7 @@ export function CategoryModal({
                   aria-label={`Cor ${swatch}`}
                   className={`h-8 w-8 rounded-full transition active:scale-95 ${
                     color === swatch
-                      ? 'ring-2 ring-zinc-500 ring-offset-2 ring-offset-white dark:ring-zinc-400 dark:ring-offset-zinc-950'
+                      ? 'ring-2 ring-zinc-500 ring-offset-2 ring-offset-white dark:ring-zinc-400 dark:ring-offset-surface-dark'
                       : ''
                   }`}
                   style={{ backgroundColor: swatch }}
@@ -152,7 +152,7 @@ export function CategoryModal({
                   className={`flex h-11 items-center justify-center rounded-xl border transition active:scale-95 ${
                     icon === option.name
                       ? 'border-blue-500 bg-blue-500/15 text-blue-600 dark:text-blue-400'
-                      : 'border-zinc-200 bg-zinc-50 text-zinc-600 hover:border-zinc-300 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-400'
+                      : 'border-zinc-200 bg-zinc-50 text-zinc-600 hover:border-zinc-300 dark:border-line-dark dark:bg-canvas-dark dark:text-zinc-400 dark:hover:bg-elevated-dark'
                   }`}
                 >
                   <CategoryIcon name={option.name} className="h-4 w-4" />

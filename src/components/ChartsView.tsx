@@ -65,7 +65,7 @@ export function ChartsView({
 
   return (
     <div className="grid grid-cols-1 gap-4 lg:grid-cols-12 lg:items-start lg:gap-6">
-      <section className="rounded-3xl border border-zinc-200/80 bg-white p-4 dark:border-zinc-800/80 dark:bg-zinc-900/60 lg:col-span-7 lg:p-6">
+      <section className="rounded-3xl border border-zinc-200/80 bg-white p-4 dark:border-line-dark dark:bg-surface-dark lg:col-span-7 lg:p-6">
         <div className="mb-4 flex flex-wrap items-baseline justify-between gap-2">
           <div>
             <h2 className="text-sm font-semibold text-zinc-900 dark:text-zinc-100 lg:text-base">
@@ -113,12 +113,12 @@ export function ChartsView({
                   if (!active || !payload?.length) return null;
                   const item = payload[0].payload as (typeof monthlySeries)[number];
                   return (
-                    <div className="min-w-36 rounded-xl border border-zinc-200 bg-white px-3 py-2.5 text-xs shadow-lg dark:border-zinc-800 dark:bg-zinc-950">
+                    <div className="min-w-36 rounded-xl border border-zinc-200 bg-white px-3 py-2.5 text-xs shadow-lg dark:border-line-dark dark:bg-canvas-dark">
                       <p className="font-medium text-zinc-500 dark:text-zinc-400">{item.label}</p>
                       <p className="tabular-nums mt-0.5 text-sm font-semibold text-zinc-900 dark:text-zinc-100">
                         {formatCurrency(item.totalCents)}
                       </p>
-                      <div className="mt-1.5 space-y-0.5 border-t border-zinc-100 pt-1.5 dark:border-zinc-800">
+                      <div className="mt-1.5 space-y-0.5 border-t border-zinc-100 pt-1.5 dark:border-line-dark">
                         <div className="flex items-center justify-between gap-3">
                           <span className="text-blue-600 dark:text-blue-400">Fixos</span>
                           <span className="tabular-nums font-medium text-zinc-700 dark:text-zinc-300">

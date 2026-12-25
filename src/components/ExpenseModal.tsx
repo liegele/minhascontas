@@ -167,7 +167,7 @@ export function ExpenseModal({
       onClick={onClose}
     >
       <div
-        className="max-h-[92dvh] w-full max-w-md overflow-y-auto rounded-t-3xl border border-zinc-200 bg-white p-5 shadow-2xl dark:border-zinc-800 dark:bg-zinc-950 sm:max-w-lg sm:rounded-3xl sm:p-6"
+        className="max-h-[92dvh] w-full max-w-md overflow-y-auto rounded-t-3xl border border-zinc-200 bg-white p-5 shadow-2xl dark:border-line-dark dark:bg-surface-dark sm:max-w-lg sm:rounded-3xl sm:p-6"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="mb-4 flex items-center justify-between">
@@ -188,14 +188,14 @@ export function ExpenseModal({
             type="button"
             onClick={onClose}
             aria-label="Fechar"
-            className="flex h-8 w-8 items-center justify-center rounded-full text-zinc-500 transition hover:bg-zinc-100 dark:text-zinc-400 dark:hover:bg-zinc-800"
+            className="flex h-8 w-8 items-center justify-center rounded-full text-zinc-500 transition hover:bg-zinc-100 dark:text-zinc-400 dark:hover:bg-elevated-dark"
           >
             <X className="h-4 w-4" />
           </button>
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-4">
-          <div className="rounded-2xl border border-zinc-200 bg-zinc-50 px-4 py-3 dark:border-zinc-800 dark:bg-zinc-900">
+          <div className="rounded-2xl border border-zinc-200 bg-zinc-50 px-4 py-3 dark:border-line-dark dark:bg-canvas-dark">
             <label
               htmlFor="expense-amount"
               className="block text-[11px] font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400"
@@ -232,7 +232,7 @@ export function ExpenseModal({
                     className={`flex items-center gap-2.5 rounded-xl border px-3 py-2.5 text-left text-sm transition active:scale-[0.98] ${
                       selected
                         ? 'border-blue-500 bg-blue-500/10 text-zinc-950 dark:text-zinc-50'
-                        : 'border-zinc-200 bg-zinc-50 text-zinc-700 hover:border-zinc-300 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-300 dark:hover:border-zinc-700'
+                        : 'border-zinc-200 bg-zinc-50 text-zinc-700 hover:border-zinc-300 dark:border-line-dark dark:bg-canvas-dark dark:text-zinc-300 dark:hover:bg-elevated-dark'
                     }`}
                   >
                     <span
@@ -263,7 +263,7 @@ export function ExpenseModal({
                 placeholder="Ex.: Aluguel, Internet, Café..."
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
-                className="w-full rounded-xl border border-zinc-200 bg-zinc-50 px-3 py-2.5 text-sm text-zinc-950 outline-none transition focus:border-blue-500 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-100"
+                className="w-full rounded-xl border border-zinc-200 bg-zinc-50 px-3 py-2.5 text-sm text-zinc-950 outline-none transition focus:border-blue-500 dark:border-line-dark dark:bg-canvas-dark dark:text-zinc-100"
               />
             </div>
 
@@ -279,7 +279,7 @@ export function ExpenseModal({
                 type="date"
                 value={date}
                 onChange={(e) => setDate(e.target.value)}
-                className="w-full rounded-xl border border-zinc-200 bg-zinc-50 px-3 py-2.5 text-sm text-zinc-950 outline-none transition focus:border-blue-500 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-100"
+                className="w-full rounded-xl border border-zinc-200 bg-zinc-50 px-3 py-2.5 text-sm text-zinc-950 outline-none transition focus:border-blue-500 dark:border-line-dark dark:bg-canvas-dark dark:text-zinc-100"
               />
             </div>
           </div>
@@ -289,7 +289,7 @@ export function ExpenseModal({
             <span className="mb-1.5 block text-xs font-medium text-zinc-500 dark:text-zinc-400">
               Status de pagamento
             </span>
-            <div className="grid grid-cols-2 gap-1.5 rounded-xl bg-zinc-200/60 p-1 dark:bg-zinc-900">
+            <div className="grid grid-cols-2 gap-1.5 rounded-xl bg-zinc-200/60 p-1 dark:bg-canvas-dark">
               <button
                 type="button"
                 onClick={() => {
@@ -298,7 +298,7 @@ export function ExpenseModal({
                 }}
                 className={`flex items-center justify-center gap-1.5 rounded-lg py-2 text-xs font-medium transition ${
                   paid
-                    ? 'bg-white text-zinc-900 shadow-xs dark:bg-zinc-800 dark:text-zinc-100'
+                    ? 'bg-white text-zinc-900 shadow-xs dark:bg-selected-dark dark:text-zinc-100'
                     : 'text-zinc-600 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-200'
                 }`}
               >
@@ -313,7 +313,7 @@ export function ExpenseModal({
                 }}
                 className={`flex items-center justify-center gap-1.5 rounded-lg py-2 text-xs font-medium transition ${
                   !paid
-                    ? 'bg-white text-zinc-900 shadow-xs dark:bg-zinc-800 dark:text-zinc-100'
+                    ? 'bg-white text-zinc-900 shadow-xs dark:bg-selected-dark dark:text-zinc-100'
                     : 'text-zinc-600 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-200'
                 }`}
               >
@@ -325,14 +325,14 @@ export function ExpenseModal({
 
           {/* Fixed Expense Toggle (Create or Convert non-fixed expense) */}
           {!isEditingRecurring ? (
-            <div className="rounded-2xl border border-zinc-200 bg-zinc-50/80 p-3.5 dark:border-zinc-800 dark:bg-zinc-900/70">
+            <div className="rounded-2xl border border-zinc-200 bg-zinc-50/80 p-3.5 dark:border-line-dark dark:bg-canvas-dark">
               <div className="flex items-center justify-between gap-3">
                 <div className="flex items-center gap-2.5">
                   <span
                     className={`flex h-8 w-8 items-center justify-center rounded-xl transition ${
                       isFixed
                         ? 'bg-blue-500/15 text-blue-600 dark:text-blue-400'
-                        : 'bg-zinc-200/70 text-zinc-500 dark:bg-zinc-800 dark:text-zinc-400'
+                        : 'bg-zinc-200/70 text-zinc-500 dark:bg-elevated-dark dark:text-zinc-400'
                     }`}
                   >
                     <Repeat className="h-4 w-4" />
@@ -374,14 +374,14 @@ export function ExpenseModal({
               </div>
 
               {isFixed && (
-                <div className="mt-3.5 space-y-2.5 border-t border-zinc-200/80 pt-3 dark:border-zinc-800">
-                  <div className="grid grid-cols-2 gap-1.5 rounded-xl bg-zinc-200/60 p-1 dark:bg-zinc-950">
+                <div className="mt-3.5 space-y-2.5 border-t border-zinc-200/80 pt-3 dark:border-line-dark">
+                  <div className="grid grid-cols-2 gap-1.5 rounded-xl bg-zinc-200/60 p-1 dark:bg-surface-dark">
                     <button
                       type="button"
                       onClick={() => setHasEndLimit(false)}
                       className={`rounded-lg py-1.5 text-xs font-medium transition ${
                         !hasEndLimit
-                          ? 'bg-white text-zinc-950 shadow-xs dark:bg-zinc-800 dark:text-zinc-50'
+                          ? 'bg-white text-zinc-950 shadow-xs dark:bg-selected-dark dark:text-zinc-50'
                           : 'text-zinc-600 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-200'
                       }`}
                     >
@@ -392,7 +392,7 @@ export function ExpenseModal({
                       onClick={() => setHasEndLimit(true)}
                       className={`rounded-lg py-1.5 text-xs font-medium transition ${
                         hasEndLimit
-                          ? 'bg-white text-zinc-950 shadow-xs dark:bg-zinc-800 dark:text-zinc-50'
+                          ? 'bg-white text-zinc-950 shadow-xs dark:bg-selected-dark dark:text-zinc-50'
                           : 'text-zinc-600 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-200'
                       }`}
                     >
@@ -420,7 +420,7 @@ export function ExpenseModal({
                               e.target.value === '' ? 0 : Number.parseInt(e.target.value, 10),
                             )
                           }
-                          className="tabular-nums w-20 rounded-xl border border-zinc-200 bg-white px-2.5 py-1.5 text-center text-sm font-semibold text-zinc-950 outline-none focus:border-blue-500 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-100"
+                          className="tabular-nums w-20 rounded-xl border border-zinc-200 bg-white px-2.5 py-1.5 text-center text-sm font-semibold text-zinc-950 outline-none focus:border-blue-500 dark:border-line-dark dark:bg-surface-dark dark:text-zinc-100"
                         />
                         <span className="text-xs text-zinc-500 dark:text-zinc-400">meses</span>
                       </div>
@@ -436,17 +436,17 @@ export function ExpenseModal({
               )}
             </div>
           ) : (
-            <div className="rounded-2xl border border-zinc-200 bg-zinc-50/80 p-3.5 dark:border-zinc-800 dark:bg-zinc-900/70">
+            <div className="rounded-2xl border border-zinc-200 bg-zinc-50/80 p-3.5 dark:border-line-dark dark:bg-canvas-dark">
               <p className="mb-2 text-xs font-medium text-zinc-600 dark:text-zinc-300">
                 Aplicar alteração ou exclusão em:
               </p>
-              <div className="grid grid-cols-2 gap-1.5 rounded-xl bg-zinc-200/60 p-1 dark:bg-zinc-950">
+              <div className="grid grid-cols-2 gap-1.5 rounded-xl bg-zinc-200/60 p-1 dark:bg-surface-dark">
                 <button
                   type="button"
                   onClick={() => setEditScope('single')}
                   className={`rounded-lg py-1.5 text-xs font-medium transition ${
                     editScope === 'single'
-                      ? 'bg-white text-zinc-950 shadow-xs dark:bg-zinc-800 dark:text-zinc-50'
+                      ? 'bg-white text-zinc-950 shadow-xs dark:bg-selected-dark dark:text-zinc-50'
                       : 'text-zinc-600 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-200'
                   }`}
                 >
@@ -457,7 +457,7 @@ export function ExpenseModal({
                   onClick={() => setEditScope('future')}
                   className={`rounded-lg py-1.5 text-xs font-medium transition ${
                     editScope === 'future'
-                      ? 'bg-white text-zinc-950 shadow-xs dark:bg-zinc-800 dark:text-zinc-50'
+                      ? 'bg-white text-zinc-950 shadow-xs dark:bg-selected-dark dark:text-zinc-50'
                       : 'text-zinc-600 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-200'
                   }`}
                 >

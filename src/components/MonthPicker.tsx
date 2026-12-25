@@ -13,7 +13,7 @@ export function MonthPicker({ monthKey, onChange, compact = false }: MonthPicker
 
   return (
     <div
-      className={`flex items-center justify-between gap-2 rounded-2xl border border-zinc-200/80 bg-white/80 backdrop-blur-sm dark:border-zinc-800/80 dark:bg-zinc-900/70 ${
+      className={`flex items-center justify-between gap-2 rounded-2xl border border-zinc-200/80 bg-white/80 backdrop-blur-sm dark:border-line-dark dark:bg-surface-dark ${
         compact ? 'px-1.5 py-1 min-w-56' : 'px-2 py-1.5'
       }`}
     >
@@ -21,7 +21,7 @@ export function MonthPicker({ monthKey, onChange, compact = false }: MonthPicker
         type="button"
         onClick={() => onChange(shiftMonthKey(monthKey, -1))}
         aria-label="Mês anterior"
-        className={`flex items-center justify-center rounded-xl text-zinc-500 transition hover:bg-zinc-100 hover:text-zinc-900 active:scale-95 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-zinc-100 ${
+        className={`flex items-center justify-center rounded-xl text-zinc-500 transition hover:bg-zinc-100 hover:text-zinc-900 active:scale-95 dark:text-zinc-400 dark:hover:bg-elevated-dark dark:hover:text-zinc-100 ${
           compact ? 'h-8 w-8' : 'h-9 w-9'
         }`}
       >
@@ -47,7 +47,7 @@ export function MonthPicker({ monthKey, onChange, compact = false }: MonthPicker
         type="button"
         onClick={() => onChange(shiftMonthKey(monthKey, 1))}
         aria-label="Próximo mês"
-        className={`flex items-center justify-center rounded-xl text-zinc-500 transition hover:bg-zinc-100 hover:text-zinc-900 active:scale-95 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-zinc-100 ${
+        className={`flex items-center justify-center rounded-xl text-zinc-500 transition hover:bg-zinc-100 hover:text-zinc-900 active:scale-95 dark:text-zinc-400 dark:hover:bg-elevated-dark dark:hover:text-zinc-100 ${
           compact ? 'h-8 w-8' : 'h-9 w-9'
         }`}
       >
