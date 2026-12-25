@@ -846,7 +846,7 @@ export function App() {
 
       {/* Main Content Area */}
       <div className="lg:pl-64">
-        <div className="mx-auto flex min-h-dvh max-w-md flex-col px-4 pt-4 pb-28 sm:max-w-xl md:max-w-3xl lg:max-w-6xl lg:px-8 lg:py-8">
+        <div className="mx-auto flex min-h-dvh max-w-md flex-col px-4 pt-4 pb-44 sm:max-w-xl md:max-w-3xl lg:max-w-6xl lg:px-8 lg:py-8">
           {/* Mobile Header */}
           <header className="mb-4 flex items-center justify-between lg:hidden">
             <div className="flex items-center gap-2.5">
