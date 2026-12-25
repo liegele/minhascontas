@@ -111,7 +111,7 @@ class IndexedDBExpenseRepository implements ExpenseRepository {
     return items
       .filter((item) => item.deletedAt === null)
       .sort((a, b) =>
-        b.date !== a.date ? b.date.localeCompare(a.date) : b.createdAt.localeCompare(a.createdAt),
+        a.date !== b.date ? a.date.localeCompare(b.date) : a.createdAt.localeCompare(b.createdAt),
       );
   }
 

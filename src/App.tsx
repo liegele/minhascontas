@@ -289,7 +289,9 @@ export function App() {
       return items
         .filter((item) => item.deletedAt === null)
         .sort((a, b) =>
-          b.date !== a.date ? b.date.localeCompare(a.date) : b.createdAt.localeCompare(a.createdAt),
+          a.date !== b.date
+            ? a.date.localeCompare(b.date)
+            : a.createdAt.localeCompare(b.createdAt),
         );
     }, [selectedMonthKey]) ?? [];
 
@@ -453,7 +455,7 @@ export function App() {
 
   const filteredExpenses = useMemo(() => {
     const normalizedQuery = searchQuery.trim().toLowerCase();
-    const list = monthExpenses.filter((item) => {
+    return monthExpenses.filter((item) => {
       if (categoryFilter && item.categoryId !== categoryFilter) return false;
       if (typeFilter === 'unpaid' && isExpensePaid(item)) return false;
       if (typeFilter === 'fixed' && !item.isFixed) return false;
@@ -465,11 +467,6 @@ export function App() {
         catName.includes(normalizedQuery)
       );
     });
-
-    if (typeFilter === 'unpaid') {
-      return [...list].sort((a, b) => a.date.localeCompare(b.date));
-    }
-    return list;
   }, [monthExpenses, categoryFilter, typeFilter, searchQuery, categoryById]);
 
   const activeMonthCategoryIds = useMemo(() => {
@@ -1229,7 +1226,7 @@ export function App() {
                           return (
                             <div
                               key={expense.id}
-                              className={`flex w-full items-center gap-2.5 rounded-2xl border bg-white px-3 py-2.5 transition dark:bg-surface-dark lg:px-3.5 lg:py-3 ${
+                              className={`relative rounded-2xl border bg-white transition dark:bg-surface-dark ${
                                 isOverdue
                                   ? 'border-rose-500/35 hover:border-rose-500/50'
                                   : isDueToday
@@ -1245,8 +1242,10 @@ export function App() {
                                     ? `Marcar ${expense.description} como a vencer`
                                     : `Marcar ${expense.description} como pago`
                                 }
-                                title={paid ? 'Pago (clique para marcar a vencer)' : 'Marcar como pago'}
-                                className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full border transition active:scale-90 ${
+                                title={
+                                  paid ? 'Pago (clique para marcar a vencer)' : 'Marcar como pago'
+                                }
+                                className={`absolute top-3.5 right-3.5 z-10 flex h-7 w-7 items-center justify-center rounded-full border transition active:scale-90 ${
                                   paid
                                     ? 'border-blue-600 bg-blue-600 text-white hover:bg-blue-500'
                                     : isOverdue
@@ -1262,21 +1261,21 @@ export function App() {
                               <button
                                 type="button"
                                 onClick={() => openEditExpense(expense)}
-                                className="flex min-w-0 flex-1 items-center gap-3 text-left"
+                                className="flex min-h-[88px] w-full items-center gap-3.5 px-4 py-4 text-left"
                               >
                                 <span
-                                  className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-white transition ${
+                                  className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-white transition ${
                                     paid ? 'opacity-80' : ''
                                   }`}
                                   style={{ backgroundColor: cat?.color ?? '#71717a' }}
                                 >
-                                  <CategoryIcon name={cat?.icon ?? 'tag'} className="h-4 w-4" />
+                                  <CategoryIcon name={cat?.icon ?? 'tag'} className="h-5 w-5" />
                                 </span>
 
-                                <div className="min-w-0 flex-1">
-                                  <div className="flex flex-wrap items-center gap-1.5">
+                                <div className="flex min-w-0 flex-1 flex-col justify-between gap-2.5">
+                                  <div className="flex flex-wrap items-center gap-1.5 pr-9">
                                     <p
-                                      className={`truncate text-sm font-medium ${
+                                      className={`truncate text-sm font-semibold sm:text-[15px] ${
                                         paid
                                           ? 'text-zinc-600 dark:text-zinc-300'
                                           : 'text-zinc-950 dark:text-zinc-50'
@@ -1310,22 +1309,25 @@ export function App() {
                                       </span>
                                     )}
                                   </div>
-                                  <p className="text-xs text-zinc-500 dark:text-zinc-400">
-                                    {cat?.name ?? 'Sem categoria'} ·{' '}
-                                    {expense.isFixed || !paid ? 'Venc. ' : ''}
-                                    {formatDayLabel(expense.date)}
-                                  </p>
-                                </div>
 
-                                <span
-                                  className={`tabular-nums shrink-0 text-sm font-semibold lg:text-base ${
-                                    paid
-                                      ? 'text-zinc-500 dark:text-zinc-400'
-                                      : 'text-zinc-950 dark:text-zinc-50'
-                                  }`}
-                                >
-                                  {formatCurrency(expense.amountCents)}
-                                </span>
+                                  <div className="flex items-baseline justify-between gap-2">
+                                    <p className="truncate text-xs text-zinc-500 dark:text-zinc-400">
+                                      {cat?.name ?? 'Sem categoria'} ·{' '}
+                                      {expense.isFixed || !paid ? 'Venc. ' : ''}
+                                      {formatDayLabel(expense.date)}
+                                    </p>
+
+                                    <span
+                                      className={`tabular-nums shrink-0 text-sm font-bold sm:text-base ${
+                                        paid
+                                          ? 'text-zinc-500 dark:text-zinc-400'
+                                          : 'text-zinc-950 dark:text-zinc-50'
+                                      }`}
+                                    >
+                                      {formatCurrency(expense.amountCents)}
+                                    </span>
+                                  </div>
+                                </div>
                               </button>
                             </div>
                           );
