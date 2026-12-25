@@ -80,11 +80,11 @@ export function ChartsView({
 
           <div className="flex items-center gap-3 text-[11px] text-zinc-500 dark:text-zinc-400">
             <span className="inline-flex items-center gap-1.5">
-              <span className="h-2.5 w-2.5 rounded-xs bg-emerald-500" />
+              <span className="h-2.5 w-2.5 rounded-xs bg-blue-500" />
               Fixos
             </span>
             <span className="inline-flex items-center gap-1.5">
-              <span className="h-2.5 w-2.5 rounded-xs bg-indigo-500" />
+              <span className="h-2.5 w-2.5 rounded-xs bg-violet-500" />
               Variáveis
             </span>
           </div>
@@ -120,13 +120,13 @@ export function ChartsView({
                       </p>
                       <div className="mt-1.5 space-y-0.5 border-t border-zinc-100 pt-1.5 dark:border-zinc-800">
                         <div className="flex items-center justify-between gap-3">
-                          <span className="text-emerald-600 dark:text-emerald-400">Fixos</span>
+                          <span className="text-blue-600 dark:text-blue-400">Fixos</span>
                           <span className="tabular-nums font-medium text-zinc-700 dark:text-zinc-300">
                             {formatCurrency(item.fixedCents)}
                           </span>
                         </div>
                         <div className="flex items-center justify-between gap-3">
-                          <span className="text-indigo-600 dark:text-indigo-400">Variáveis</span>
+                          <span className="text-violet-600 dark:text-violet-400">Variáveis</span>
                           <span className="tabular-nums font-medium text-zinc-700 dark:text-zinc-300">
                             {formatCurrency(item.variableCents)}
                           </span>
@@ -148,7 +148,7 @@ export function ChartsView({
                 {monthlySeries.map((entry) => (
                   <Cell
                     key={`fixed-${entry.monthKey}`}
-                    fill="#10b981"
+                    fill="#3b82f6"
                     fillOpacity={entry.isSelected ? 1 : 0.45}
                   />
                 ))}
@@ -157,7 +157,7 @@ export function ChartsView({
                 {monthlySeries.map((entry) => (
                   <Cell
                     key={`var-${entry.monthKey}`}
-                    fill="#6366f1"
+                    fill="#8b5cf6"
                     fillOpacity={entry.isSelected ? 1 : 0.45}
                   />
                 ))}

@@ -36,7 +36,7 @@ export function MonthPicker({ monthKey, onChange, compact = false }: MonthPicker
           <button
             type="button"
             onClick={() => onChange(currentMonth)}
-            className="text-[11px] font-medium text-emerald-600 transition hover:underline dark:text-emerald-400"
+            className="text-[11px] font-medium text-blue-600 transition hover:underline dark:text-blue-400"
           >
             Voltar ao atual
           </button>

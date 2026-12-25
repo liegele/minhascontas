@@ -3,7 +3,7 @@
   <rect x="24" y="24" width="464" height="464" rx="96" stroke="#27272a" stroke-width="6"/>
   <rect x="112" y="156" width="288" height="200" rx="32" fill="#18181b" stroke="#3f3f46" stroke-width="10"/>
   <path d="M112 224h288" stroke="#27272a" stroke-width="10"/>
-  <rect x="296" y="248" width="116" height="64" rx="20" fill="#10b981"/>
+  <rect x="296" y="248" width="116" height="64" rx="20" fill="#3b82f6"/>
   <circle cx="332" cy="280" r="12" fill="#09090b"/>
   <rect x="148" y="186" width="96" height="14" rx="7" fill="#52525b"/>
   <rect x="148" y="268" width="112" height="16" rx="8" fill="#e4e4e7"/>

@@ -168,7 +168,7 @@ export function ExpenseModal({
               {editingExpense ? 'Editar gasto' : 'Novo gasto'}
             </h2>
             {isEditingRecurring && (
-              <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 px-2 py-0.5 text-[11px] font-medium text-emerald-600 dark:text-emerald-400">
+              <span className="inline-flex items-center gap-1 rounded-full bg-blue-500/15 px-2 py-0.5 text-[11px] font-medium text-blue-600 dark:text-blue-400">
                 <Repeat className="h-3 w-3" />
                 {editingExpense?.installmentNumber && editingExpense?.totalInstallments
                   ? `${editingExpense.installmentNumber}/${editingExpense.totalInstallments}`
@@ -223,7 +223,7 @@ export function ExpenseModal({
                     onClick={() => setCategoryId(cat.id)}
                     className={`flex items-center gap-2.5 rounded-xl border px-3 py-2.5 text-left text-sm transition active:scale-[0.98] ${
                       selected
-                        ? 'border-emerald-500 bg-emerald-500/10 text-zinc-950 dark:text-zinc-50'
+                        ? 'border-blue-500 bg-blue-500/10 text-zinc-950 dark:text-zinc-50'
                         : 'border-zinc-200 bg-zinc-50 text-zinc-700 hover:border-zinc-300 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-300 dark:hover:border-zinc-700'
                     }`}
                   >
@@ -255,7 +255,7 @@ export function ExpenseModal({
                 placeholder="Ex.: Aluguel, Internet, Café..."
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
-                className="w-full rounded-xl border border-zinc-200 bg-zinc-50 px-3 py-2.5 text-sm text-zinc-950 outline-none transition focus:border-emerald-500 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-100"
+                className="w-full rounded-xl border border-zinc-200 bg-zinc-50 px-3 py-2.5 text-sm text-zinc-950 outline-none transition focus:border-blue-500 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-100"
               />
             </div>
 
@@ -271,7 +271,7 @@ export function ExpenseModal({
                 type="date"
                 value={date}
                 onChange={(e) => setDate(e.target.value)}
-                className="w-full rounded-xl border border-zinc-200 bg-zinc-50 px-3 py-2.5 text-sm text-zinc-950 outline-none transition focus:border-emerald-500 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-100"
+                className="w-full rounded-xl border border-zinc-200 bg-zinc-50 px-3 py-2.5 text-sm text-zinc-950 outline-none transition focus:border-blue-500 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-100"
               />
             </div>
           </div>
@@ -284,7 +284,7 @@ export function ExpenseModal({
                   <span
                     className={`flex h-8 w-8 items-center justify-center rounded-xl transition ${
                       isFixed
-                        ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400'
+                        ? 'bg-blue-500/15 text-blue-600 dark:text-blue-400'
                         : 'bg-zinc-200/70 text-zinc-500 dark:bg-zinc-800 dark:text-zinc-400'
                     }`}
                   >
@@ -309,7 +309,7 @@ export function ExpenseModal({
                   aria-label="Ativar gasto fixo mensal"
                   onClick={() => setIsFixed((prev) => !prev)}
                   className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors ${
-                    isFixed ? 'bg-emerald-500' : 'bg-zinc-300 dark:bg-zinc-700'
+                    isFixed ? 'bg-blue-600' : 'bg-zinc-300 dark:bg-zinc-700'
                   }`}
                 >
                   <span
@@ -367,7 +367,7 @@ export function ExpenseModal({
                               e.target.value === '' ? 0 : Number.parseInt(e.target.value, 10),
                             )
                           }
-                          className="tabular-nums w-20 rounded-xl border border-zinc-200 bg-white px-2.5 py-1.5 text-center text-sm font-semibold text-zinc-950 outline-none focus:border-emerald-500 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-100"
+                          className="tabular-nums w-20 rounded-xl border border-zinc-200 bg-white px-2.5 py-1.5 text-center text-sm font-semibold text-zinc-950 outline-none focus:border-blue-500 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-100"
                         />
                         <span className="text-xs text-zinc-500 dark:text-zinc-400">meses</span>
                       </div>
@@ -429,7 +429,7 @@ export function ExpenseModal({
             <button
               type="submit"
               disabled={!canSubmit}
-              className="h-12 flex-1 rounded-2xl bg-emerald-500 text-sm font-semibold text-zinc-950 transition hover:bg-emerald-400 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-40"
+              className="h-12 flex-1 rounded-2xl bg-blue-600 text-sm font-semibold text-white transition hover:bg-blue-500 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-40"
             >
               {editingExpense ? 'Salvar alterações' : 'Adicionar gasto'}
             </button>

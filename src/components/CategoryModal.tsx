@@ -112,7 +112,7 @@ export function CategoryModal({
               placeholder="Nome da categoria"
               value={name}
               onChange={(e) => setName(e.target.value)}
-              className="h-12 flex-1 rounded-xl border border-zinc-200 bg-zinc-50 px-3.5 text-sm font-medium text-zinc-950 outline-none transition focus:border-emerald-500 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-100"
+              className="h-12 flex-1 rounded-xl border border-zinc-200 bg-zinc-50 px-3.5 text-sm font-medium text-zinc-950 outline-none transition focus:border-blue-500 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-100"
             />
           </div>
 
@@ -129,7 +129,7 @@ export function CategoryModal({
                   aria-label={`Cor ${swatch}`}
                   className={`h-8 w-8 rounded-full transition active:scale-95 ${
                     color === swatch
-                      ? 'ring-2 ring-zinc-900 ring-offset-2 ring-offset-white dark:ring-white dark:ring-offset-zinc-950'
+                      ? 'ring-2 ring-zinc-500 ring-offset-2 ring-offset-white dark:ring-zinc-400 dark:ring-offset-zinc-950'
                       : ''
                   }`}
                   style={{ backgroundColor: swatch }}
@@ -151,7 +151,7 @@ export function CategoryModal({
                   title={option.label}
                   className={`flex h-11 items-center justify-center rounded-xl border transition active:scale-95 ${
                     icon === option.name
-                      ? 'border-emerald-500 bg-emerald-500/15 text-emerald-600 dark:text-emerald-400'
+                      ? 'border-blue-500 bg-blue-500/15 text-blue-600 dark:text-blue-400'
                       : 'border-zinc-200 bg-zinc-50 text-zinc-600 hover:border-zinc-300 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-400'
                   }`}
                 >
@@ -176,7 +176,7 @@ export function CategoryModal({
             <button
               type="submit"
               disabled={!canSubmit}
-              className="h-12 flex-1 rounded-2xl bg-emerald-500 text-sm font-semibold text-zinc-950 transition hover:bg-emerald-400 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-40"
+              className="h-12 flex-1 rounded-2xl bg-blue-600 text-sm font-semibold text-white transition hover:bg-blue-500 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-40"
             >
               {editingCategory ? 'Salvar categoria' : 'Criar categoria'}
             </button>

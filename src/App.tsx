@@ -418,7 +418,7 @@ export function App() {
             <span
               className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium ${
                 variationPercent <= 0
-                  ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400'
+                  ? 'bg-blue-500/15 text-blue-600 dark:text-blue-400'
                   : 'bg-rose-500/15 text-rose-600 dark:text-rose-400'
               }`}
             >
@@ -447,7 +447,7 @@ export function App() {
         </span>
         <div className="mt-2 flex items-baseline justify-between gap-2">
           <div>
-            <p className="tabular-nums text-base font-bold text-emerald-600 dark:text-emerald-400">
+            <p className="tabular-nums text-base font-bold text-blue-600 dark:text-blue-400">
               {formatCurrency(fixedMonthCents)}
             </p>
             <p className="text-[11px] text-zinc-500 dark:text-zinc-400">
@@ -455,7 +455,7 @@ export function App() {
             </p>
           </div>
           <div className="text-right">
-            <p className="tabular-nums text-base font-bold text-indigo-600 dark:text-indigo-400">
+            <p className="tabular-nums text-base font-bold text-violet-600 dark:text-violet-400">
               {formatCurrency(variableMonthCents)}
             </p>
             <p className="text-[11px] text-zinc-500 dark:text-zinc-400">
@@ -467,11 +467,11 @@ export function App() {
           {totalMonthCents > 0 && (
             <>
               <div
-                className="h-full bg-emerald-500 transition-all duration-300"
+                className="h-full bg-blue-500 transition-all duration-300"
                 style={{ width: `${fixedPercent}%` }}
               />
               <div
-                className="h-full bg-indigo-500 transition-all duration-300"
+                className="h-full bg-violet-500 transition-all duration-300"
                 style={{ width: `${variablePercent}%` }}
               />
             </>
@@ -549,13 +549,15 @@ export function App() {
         <button
           type="button"
           onClick={openNewExpense}
-          className="mb-6 flex h-11 w-full items-center justify-between rounded-2xl bg-emerald-500 px-4 text-sm font-semibold text-zinc-950 shadow-sm shadow-emerald-500/20 transition hover:bg-emerald-400 active:scale-[0.99]"
+          className="mb-6 flex h-11 w-full items-center justify-between rounded-2xl bg-blue-600 px-4 text-sm font-semibold text-white shadow-sm shadow-blue-600/20 transition hover:bg-blue-500 active:scale-[0.99]"
         >
           <span className="flex items-center gap-2">
             <Plus className="h-4 w-4 stroke-[2.5]" />
             Novo gasto
           </span>
-          <kbd className="rounded-md bg-zinc-950/15 px-1.5 py-0.5 text-[10px] font-bold">N</kbd>
+          <kbd className="rounded-md bg-white/20 px-1.5 py-0.5 text-[10px] font-bold text-white">
+            N
+          </kbd>
         </button>
 
         <nav aria-label="Navegação desktop" className="flex-1 space-y-1">
@@ -569,7 +571,7 @@ export function App() {
                 onClick={() => setActiveTab(item.id)}
                 className={`flex w-full items-center gap-3 rounded-2xl px-3.5 py-2.5 text-sm font-medium transition ${
                   isActive
-                    ? 'bg-zinc-900 text-zinc-50 dark:bg-zinc-100 dark:text-zinc-950'
+                    ? 'bg-zinc-200/80 text-zinc-900 dark:bg-zinc-800 dark:text-zinc-100'
                     : 'text-zinc-600 hover:bg-zinc-100 hover:text-zinc-950 dark:text-zinc-400 dark:hover:bg-zinc-900 dark:hover:text-zinc-100'
                 }`}
               >
@@ -654,7 +656,7 @@ export function App() {
           </header>
 
           {statusMessage && (
-            <div className="mb-4 rounded-2xl border border-emerald-500/25 bg-emerald-500/10 px-3.5 py-2.5 text-xs font-medium text-emerald-700 dark:text-emerald-300">
+            <div className="mb-4 rounded-2xl border border-blue-500/25 bg-blue-500/10 px-3.5 py-2.5 text-xs font-medium text-blue-700 dark:text-blue-300">
               {statusMessage}
             </div>
           )}
@@ -678,7 +680,7 @@ export function App() {
                       <span
                         className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-medium ${
                           variationPercent <= 0
-                            ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400'
+                            ? 'bg-blue-500/15 text-blue-600 dark:text-blue-400'
                             : 'bg-rose-500/15 text-rose-600 dark:text-rose-400'
                         }`}
                       >
@@ -697,17 +699,17 @@ export function App() {
                     <div className="mt-4 space-y-2 border-t border-zinc-100 pt-3.5 dark:border-zinc-800/80">
                       <div className="flex h-2 w-full overflow-hidden rounded-full bg-zinc-100 dark:bg-zinc-800">
                         <div
-                          className="h-full bg-emerald-500 transition-all duration-300"
+                          className="h-full bg-blue-500 transition-all duration-300"
                           style={{ width: `${fixedPercent}%` }}
                         />
                         <div
-                          className="h-full bg-indigo-500 transition-all duration-300"
+                          className="h-full bg-violet-500 transition-all duration-300"
                           style={{ width: `${variablePercent}%` }}
                         />
                       </div>
                       <div className="flex items-center justify-between text-xs">
                         <span className="inline-flex items-center gap-1.5 text-zinc-600 dark:text-zinc-300">
-                          <span className="h-2 w-2 rounded-full bg-emerald-500" />
+                          <span className="h-2 w-2 rounded-full bg-blue-500" />
                           Fixos{' '}
                           <strong className="tabular-nums font-semibold text-zinc-900 dark:text-zinc-100">
                             {formatCurrency(fixedMonthCents)}
@@ -715,7 +717,7 @@ export function App() {
                           <span className="text-zinc-400">({fixedPercent}%)</span>
                         </span>
                         <span className="inline-flex items-center gap-1.5 text-zinc-600 dark:text-zinc-300">
-                          <span className="h-2 w-2 rounded-full bg-indigo-500" />
+                          <span className="h-2 w-2 rounded-full bg-violet-500" />
                           Variáveis{' '}
                           <strong className="tabular-nums font-semibold text-zinc-900 dark:text-zinc-100">
                             {formatCurrency(variableMonthCents)}
@@ -754,7 +756,7 @@ export function App() {
                               value={searchQuery}
                               onChange={(e) => setSearchQuery(e.target.value)}
                               placeholder="Buscar lançamentos..."
-                              className="h-10 w-full rounded-2xl border border-zinc-200/80 bg-white pr-9 pl-10 text-sm text-zinc-900 outline-none transition placeholder:text-zinc-400 focus:border-emerald-500 dark:border-zinc-800/80 dark:bg-zinc-900/70 dark:text-zinc-100 dark:placeholder:text-zinc-500"
+                              className="h-10 w-full rounded-2xl border border-zinc-200/80 bg-white pr-9 pl-10 text-sm text-zinc-900 outline-none transition placeholder:text-zinc-400 focus:border-blue-500 dark:border-zinc-800/80 dark:bg-zinc-900/70 dark:text-zinc-100 dark:placeholder:text-zinc-500"
                             />
                             {searchQuery && (
                               <button
@@ -783,7 +785,7 @@ export function App() {
                                   onClick={() => setTypeFilter(option.id)}
                                   className={`rounded-lg px-2.5 py-1 text-xs font-medium transition ${
                                     typeFilter === option.id
-                                      ? 'bg-zinc-900 text-zinc-50 dark:bg-zinc-100 dark:text-zinc-950'
+                                      ? 'bg-zinc-200/90 text-zinc-900 dark:bg-zinc-800 dark:text-zinc-100'
                                       : 'text-zinc-500 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-200'
                                   }`}
                                 >
@@ -801,7 +803,7 @@ export function App() {
                               onClick={() => setCategoryFilter(null)}
                               className={`shrink-0 rounded-full px-3 py-1.5 text-xs font-medium transition ${
                                 categoryFilter === null
-                                  ? 'bg-zinc-900 text-zinc-50 dark:bg-zinc-100 dark:text-zinc-950'
+                                  ? 'border border-zinc-300 bg-zinc-200/90 text-zinc-900 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100'
                                   : 'border border-zinc-200 bg-white text-zinc-600 hover:border-zinc-300 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-400 dark:hover:border-zinc-700'
                               }`}
                             >
@@ -820,7 +822,7 @@ export function App() {
                                   }
                                   className={`flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium transition ${
                                     categoryFilter === cat.id
-                                      ? 'bg-zinc-900 text-zinc-50 dark:bg-zinc-100 dark:text-zinc-950'
+                                      ? 'border border-zinc-300 bg-zinc-200/90 text-zinc-900 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100'
                                       : 'border border-zinc-200 bg-white text-zinc-600 hover:border-zinc-300 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-400 dark:hover:border-zinc-700'
                                   }`}
                                 >
@@ -856,7 +858,7 @@ export function App() {
                             <button
                               type="button"
                               onClick={openNewExpense}
-                              className="mt-4 inline-flex items-center gap-1.5 rounded-xl bg-emerald-500 px-4 py-2 text-xs font-semibold text-zinc-950 transition hover:bg-emerald-400 active:scale-95"
+                              className="mt-4 inline-flex items-center gap-1.5 rounded-xl bg-blue-600 px-4 py-2 text-xs font-semibold text-white transition hover:bg-blue-500 active:scale-95"
                             >
                               <Plus className="h-4 w-4" />
                               Registrar gasto
@@ -898,7 +900,7 @@ export function App() {
                                     {expense.description}
                                   </p>
                                   {expense.isFixed && (
-                                    <span className="inline-flex shrink-0 items-center gap-0.5 rounded-full bg-emerald-500/15 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-600 dark:text-emerald-400">
+                                    <span className="inline-flex shrink-0 items-center gap-0.5 rounded-full bg-blue-500/15 px-1.5 py-0.5 text-[10px] font-semibold text-blue-600 dark:text-blue-400">
                                       <Repeat className="h-2.5 w-2.5" />
                                       {expense.installmentNumber && expense.totalInstallments
                                         ? `${expense.installmentNumber}/${expense.totalInstallments}`
@@ -934,7 +936,7 @@ export function App() {
                         <button
                           type="button"
                           onClick={() => setActiveTab('charts')}
-                          className="flex w-full items-center justify-between text-xs font-medium text-emerald-600 transition hover:text-emerald-500 dark:text-emerald-400 dark:hover:text-emerald-300"
+                          className="flex w-full items-center justify-between text-xs font-medium text-blue-600 transition hover:text-blue-500 dark:text-blue-400 dark:hover:text-blue-300"
                         >
                           <span>Ver evolução de 6 meses</span>
                           <ArrowRight className="h-3.5 w-3.5" />
@@ -986,7 +988,7 @@ export function App() {
                       setEditingCategory(null);
                       setCategoryModalOpen(true);
                     }}
-                    className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-500 px-3.5 py-2 text-xs font-semibold text-zinc-950 transition hover:bg-emerald-400 active:scale-95"
+                    className="inline-flex items-center gap-1.5 rounded-xl bg-blue-600 px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-blue-500 active:scale-95"
                   >
                     <Plus className="h-3.5 w-3.5" />
                     Nova categoria
@@ -1077,7 +1079,7 @@ export function App() {
         type="button"
         onClick={openNewExpense}
         aria-label="Novo gasto"
-        className="fixed right-5 bottom-24 z-30 flex h-14 w-14 items-center justify-center rounded-2xl bg-emerald-500 text-zinc-950 shadow-lg shadow-emerald-500/25 transition hover:bg-emerald-400 active:scale-95 lg:hidden"
+        className="fixed right-5 bottom-24 z-30 flex h-14 w-14 items-center justify-center rounded-2xl bg-blue-600 text-white shadow-lg shadow-blue-600/25 transition hover:bg-blue-500 active:scale-95 lg:hidden"
       >
         <Plus className="h-6 w-6 stroke-[2.5]" />
       </button>
@@ -1098,7 +1100,7 @@ export function App() {
                 onClick={() => setActiveTab(item.id)}
                 className={`flex flex-col items-center gap-1 rounded-2xl py-1.5 text-[11px] font-medium transition ${
                   isActive
-                    ? 'text-emerald-600 dark:text-emerald-400'
+                    ? 'text-blue-600 dark:text-blue-400'
                     : 'text-zinc-500 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-200'
                 }`}
               >
