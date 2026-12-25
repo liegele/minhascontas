@@ -21,7 +21,7 @@ import {
   TrendingUp,
   X,
 } from 'lucide-react';
-import { db, storage } from '@/data';
+import { db, storage, SUGGESTED_CATEGORIES } from '@/data';
 import {
   formatAppwriteError,
   getCurrentUser,
@@ -315,6 +315,26 @@ export function App() {
     [categories],
   );
 
+  const availableCategorySuggestions = useMemo(() => {
+    const existingNames = new Set(
+      categories.map((c) =>
+        c.name
+          .trim()
+          .toLowerCase()
+          .normalize('NFD')
+          .replace(/[\u0300-\u036f]/g, ''),
+      ),
+    );
+    return SUGGESTED_CATEGORIES.filter((suggestion) => {
+      const normalized = suggestion.name
+        .trim()
+        .toLowerCase()
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '');
+      return !existingNames.has(normalized);
+    });
+  }, [categories]);
+
   const todayIsoDate = getTodayIsoDate();
 
   const {
@@ -576,6 +596,15 @@ export function App() {
   async function handleDeleteCategory(id: string) {
     await storage.categories.softDelete(id);
     setStatusMessage('Categoria removida.');
+  }
+
+  async function handleQuickAddSuggestedCategory(suggestion: {
+    name: string;
+    color: string;
+    icon: CategoryIconName;
+  }) {
+    await storage.categories.create(suggestion);
+    setStatusMessage(`Categoria "${suggestion.name}" adicionada.`);
   }
 
   const navItems: { id: ActiveTab; label: string; icon: typeof ReceiptText }[] = [
@@ -1415,6 +1444,37 @@ export function App() {
                     );
                   })}
                 </div>
+
+                {availableCategorySuggestions.length > 0 && (
+                  <section className="rounded-3xl border border-zinc-200/80 bg-white p-5 dark:border-line-dark dark:bg-surface-dark">
+                    <h3 className="text-xs font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
+                      Sugestões rápidas
+                    </h3>
+                    <p className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">
+                      Toque para adicionar categorias comuns de contas fixas e do dia a dia com
+                      ícone e cor prontos.
+                    </p>
+                    <div className="mt-3 flex flex-wrap gap-2">
+                      {availableCategorySuggestions.map((suggestion) => (
+                        <button
+                          key={suggestion.name}
+                          type="button"
+                          onClick={() => void handleQuickAddSuggestedCategory(suggestion)}
+                          className="inline-flex items-center gap-2 rounded-xl border border-zinc-200/80 bg-zinc-50 px-3 py-2 text-xs font-medium text-zinc-800 transition hover:border-zinc-300 hover:bg-zinc-100 active:scale-95 dark:border-line-dark dark:bg-canvas-dark dark:text-zinc-200 dark:hover:bg-elevated-dark"
+                        >
+                          <span
+                            className="flex h-5 w-5 items-center justify-center rounded-md text-white"
+                            style={{ backgroundColor: suggestion.color }}
+                          >
+                            <CategoryIcon name={suggestion.icon} className="h-3 w-3" />
+                          </span>
+                          <span>{suggestion.name}</span>
+                          <Plus className="h-3.5 w-3.5 text-zinc-400" />
+                        </button>
+                      ))}
+                    </div>
+                  </section>
+                )}
               </div>
             )}
           </main>
