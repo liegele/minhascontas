@@ -752,20 +752,9 @@ export function App() {
             alt="Minhas Contas"
             className="h-9 w-9 rounded-xl shadow-xs"
           />
-          <div className="min-w-0">
-            <h1 className="text-base font-semibold tracking-tight text-zinc-950 dark:text-zinc-50">
-              Minhas Contas
-            </h1>
-            <p className="truncate text-[11px] text-zinc-500 dark:text-zinc-400">
-              {authUser
-                ? syncState === 'syncing'
-                  ? 'Sincronizando...'
-                  : syncState === 'offline'
-                    ? 'Offline · Appwrite'
-                    : 'Nuvem · Appwrite'
-                : 'Local · IndexedDB'}
-            </p>
-          </div>
+          <h1 className="truncate text-lg font-bold tracking-tight text-zinc-950 dark:text-zinc-50">
+            Minhas Contas
+          </h1>
         </div>
 
         <button
@@ -855,20 +844,9 @@ export function App() {
                 alt="Minhas Contas"
                 className="h-8 w-8 rounded-xl shadow-xs"
               />
-              <div>
-                <h1 className="text-lg font-semibold tracking-tight text-zinc-950 dark:text-zinc-50">
-                  Minhas Contas
-                </h1>
-                <p className="text-[11px] text-zinc-500 dark:text-zinc-400">
-                  {authUser
-                    ? syncState === 'syncing'
-                      ? 'Sincronizando...'
-                      : syncState === 'offline'
-                        ? 'Offline · Appwrite'
-                        : 'Nuvem · Appwrite'
-                    : 'Local · IndexedDB'}
-                </p>
-              </div>
+              <h1 className="text-xl font-bold tracking-tight text-zinc-950 dark:text-zinc-50">
+                Minhas Contas
+              </h1>
             </div>
 
             <div className="flex items-center gap-2">
