@@ -1,9 +1,12 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import {
+  AlertCircle,
   ArrowRight,
   BarChart3,
+  Check,
   CheckCircle2,
+  Clock,
   Cloud,
   CloudOff,
   Download,
@@ -28,19 +31,22 @@ import {
   syncWithAppwrite,
   type AuthUser,
 } from '@/data/appwrite';
-import type {
-  BackupPayload,
-  Category,
-  CategoryIconName,
-  Expense,
-  RecurringEditScope,
+import {
+  isExpensePaid,
+  type BackupPayload,
+  type Category,
+  type CategoryIconName,
+  type Expense,
+  type RecurringEditScope,
 } from '@/domain/types';
 import { isAppwriteConfigured } from '@/lib/appwrite';
 import {
+  diffIsoDays,
   formatCurrency,
   formatDayLabel,
   getCurrentMonthKey,
   getLastNMonthKeys,
+  getTodayIsoDate,
   shiftMonthKey,
 } from '@/lib/format';
 import { applyTheme, getInitialTheme, type ThemeMode } from '@/lib/theme';
@@ -56,7 +62,7 @@ const ChartsView = lazy(() =>
 );
 
 type ActiveTab = 'overview' | 'charts' | 'categories';
-type ExpenseTypeFilter = 'all' | 'fixed' | 'variable';
+type ExpenseTypeFilter = 'all' | 'unpaid' | 'fixed' | 'variable';
 
 const TAB_META: Record<ActiveTab, { label: string; subtitle: string }> = {
   overview: {
@@ -313,10 +319,30 @@ export function App() {
     [categories],
   );
 
-  const { totalMonthCents, fixedMonthCents, variableMonthCents, fixedCount } = useMemo(() => {
+  const todayIsoDate = getTodayIsoDate();
+
+  const {
+    totalMonthCents,
+    fixedMonthCents,
+    variableMonthCents,
+    fixedCount,
+    paidMonthCents,
+    unpaidMonthCents,
+    unpaidCount,
+    overdueCount,
+    dueTodayCount,
+    urgentUnpaidCents,
+  } = useMemo(() => {
     let fixed = 0;
     let variable = 0;
     let countFixed = 0;
+    let paidTotal = 0;
+    let unpaidTotal = 0;
+    let countUnpaid = 0;
+    let countOverdue = 0;
+    let countDueToday = 0;
+    let urgentTotal = 0;
+
     for (const item of monthExpenses) {
       if (item.isFixed) {
         fixed += item.amountCents;
@@ -324,14 +350,36 @@ export function App() {
       } else {
         variable += item.amountCents;
       }
+
+      if (isExpensePaid(item)) {
+        paidTotal += item.amountCents;
+      } else {
+        unpaidTotal += item.amountCents;
+        countUnpaid += 1;
+        const deltaDays = diffIsoDays(todayIsoDate, item.date);
+        if (deltaDays < 0) {
+          countOverdue += 1;
+          urgentTotal += item.amountCents;
+        } else if (deltaDays === 0) {
+          countDueToday += 1;
+          urgentTotal += item.amountCents;
+        }
+      }
     }
+
     return {
       totalMonthCents: fixed + variable,
       fixedMonthCents: fixed,
       variableMonthCents: variable,
       fixedCount: countFixed,
+      paidMonthCents: paidTotal,
+      unpaidMonthCents: unpaidTotal,
+      unpaidCount: countUnpaid,
+      overdueCount: countOverdue,
+      dueTodayCount: countDueToday,
+      urgentUnpaidCents: urgentTotal,
     };
-  }, [monthExpenses]);
+  }, [monthExpenses, todayIsoDate]);
 
   const fixedPercent =
     totalMonthCents > 0 ? Math.round((fixedMonthCents / totalMonthCents) * 100) : 0;
@@ -389,8 +437,9 @@ export function App() {
 
   const filteredExpenses = useMemo(() => {
     const normalizedQuery = searchQuery.trim().toLowerCase();
-    return monthExpenses.filter((item) => {
+    const list = monthExpenses.filter((item) => {
       if (categoryFilter && item.categoryId !== categoryFilter) return false;
+      if (typeFilter === 'unpaid' && isExpensePaid(item)) return false;
       if (typeFilter === 'fixed' && !item.isFixed) return false;
       if (typeFilter === 'variable' && item.isFixed) return false;
       if (!normalizedQuery) return true;
@@ -400,6 +449,11 @@ export function App() {
         catName.includes(normalizedQuery)
       );
     });
+
+    if (typeFilter === 'unpaid') {
+      return [...list].sort((a, b) => a.date.localeCompare(b.date));
+    }
+    return list;
   }, [monthExpenses, categoryFilter, typeFilter, searchQuery, categoryById]);
 
   const activeMonthCategoryIds = useMemo(() => {
@@ -415,6 +469,16 @@ export function App() {
     setExpenseModalOpen(true);
   }
 
+  async function handleToggleExpensePaid(expense: Expense) {
+    const nextPaid = !isExpensePaid(expense);
+    await storage.expenses.update(expense.id, { paid: nextPaid });
+    setStatusMessage(
+      nextPaid
+        ? `"${expense.description}" marcado como pago.`
+        : `"${expense.description}" marcado como a vencer.`,
+    );
+  }
+
   async function handleSaveExpense(data: ExpenseModalSubmitPayload) {
     if (editingExpense) {
       if (editingExpense.recurringId) {
@@ -425,6 +489,7 @@ export function App() {
             description: data.description,
             categoryId: data.categoryId,
             date: data.date,
+            paid: data.paid,
           },
           data.editScope,
         );
@@ -440,6 +505,7 @@ export function App() {
           categoryId: data.categoryId,
           date: data.date,
           repeatMonths: data.repeatMonths,
+          paid: data.paid,
         });
         await storage.recurring.materializeForMonths(getLastNMonthKeys(selectedMonthKey, 6));
         setStatusMessage('Gasto convertido para fixo mensal.');
@@ -449,6 +515,7 @@ export function App() {
           description: data.description,
           categoryId: data.categoryId,
           date: data.date,
+          paid: data.paid,
         });
         setStatusMessage('Gasto atualizado.');
       }
@@ -462,6 +529,7 @@ export function App() {
         categoryId: data.categoryId,
         date: data.date,
         repeatMonths: data.repeatMonths,
+        paid: data.paid,
       });
       await storage.recurring.materializeForMonths(getLastNMonthKeys(selectedMonthKey, 6));
       setStatusMessage(
@@ -475,6 +543,7 @@ export function App() {
         description: data.description,
         categoryId: data.categoryId,
         date: data.date,
+        paid: data.paid,
       });
       setStatusMessage('Gasto adicionado.');
     }
@@ -578,10 +647,21 @@ export function App() {
         <p className="tabular-nums mt-2 text-2xl font-bold tracking-tight text-zinc-950 dark:text-zinc-50">
           {formatCurrency(totalMonthCents)}
         </p>
-        <p className="mt-2 text-xs text-zinc-500 dark:text-zinc-400">
-          {monthExpenses.length}{' '}
-          {monthExpenses.length === 1 ? 'lançamento' : 'lançamentos'}
-          {totalPrevMonthCents > 0 && ` · Ant.: ${formatCurrency(totalPrevMonthCents)}`}
+        <p className="tabular-nums mt-2 text-xs text-zinc-500 dark:text-zinc-400">
+          {unpaidCount > 0 ? (
+            <>
+              Pago: {formatCurrency(paidMonthCents)} · A vencer:{' '}
+              <span className="font-medium text-amber-600 dark:text-amber-400">
+                {formatCurrency(unpaidMonthCents)}
+              </span>
+            </>
+          ) : (
+            <>
+              {monthExpenses.length}{' '}
+              {monthExpenses.length === 1 ? 'lançamento' : 'lançamentos'}
+              {totalPrevMonthCents > 0 && ` · Ant.: ${formatCurrency(totalPrevMonthCents)}`}
+            </>
+          )}
         </p>
       </section>
 
@@ -935,21 +1015,82 @@ export function App() {
                     </div>
                   )}
 
-                  <div className="mt-3 flex items-center justify-between border-t border-zinc-100 pt-3 text-xs text-zinc-500 dark:border-zinc-800/80 dark:text-zinc-400">
-                    <span>
-                      {monthExpenses.length}{' '}
-                      {monthExpenses.length === 1 ? 'lançamento' : 'lançamentos'}
-                    </span>
-                    {totalPrevMonthCents > 0 && (
-                      <span className="tabular-nums">
-                        Mês anterior: {formatCurrency(totalPrevMonthCents)}
-                      </span>
+                  <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-zinc-100 pt-3 text-xs text-zinc-500 dark:border-zinc-800/80 dark:text-zinc-400">
+                    {unpaidCount > 0 ? (
+                      <>
+                        <span className="tabular-nums">
+                          Pago:{' '}
+                          <strong className="font-medium text-zinc-700 dark:text-zinc-200">
+                            {formatCurrency(paidMonthCents)}
+                          </strong>
+                        </span>
+                        <span className="tabular-nums text-amber-600 dark:text-amber-400">
+                          A vencer: <strong>{formatCurrency(unpaidMonthCents)}</strong> ({unpaidCount})
+                        </span>
+                      </>
+                    ) : (
+                      <>
+                        <span>
+                          {monthExpenses.length}{' '}
+                          {monthExpenses.length === 1 ? 'lançamento' : 'lançamentos'}
+                        </span>
+                        {totalPrevMonthCents > 0 && (
+                          <span className="tabular-nums">
+                            Mês anterior: {formatCurrency(totalPrevMonthCents)}
+                          </span>
+                        )}
+                      </>
                     )}
                   </div>
                 </section>
 
                 {/* Tablet / Desktop KPI Strip */}
                 {kpiCards}
+
+                {/* Urgent Due-Date Reminder Banner (Overdue or Due Today) */}
+                {(overdueCount > 0 || dueTodayCount > 0) && (
+                  <div
+                    className={`flex flex-wrap items-center justify-between gap-3 rounded-2xl border px-4 py-3 text-xs ${
+                      overdueCount > 0
+                        ? 'border-rose-500/30 bg-rose-500/10 text-rose-700 dark:text-rose-300'
+                        : 'border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-300'
+                    }`}
+                  >
+                    <div className="flex items-center gap-2.5">
+                      {overdueCount > 0 ? (
+                        <AlertCircle className="h-4 w-4 shrink-0" />
+                      ) : (
+                        <Clock className="h-4 w-4 shrink-0" />
+                      )}
+                      <div>
+                        <p className="font-semibold">
+                          {overdueCount > 0 && dueTodayCount > 0
+                            ? `${overdueCount} em atraso e ${dueTodayCount} vencendo hoje`
+                            : overdueCount > 0
+                              ? `${overdueCount} ${overdueCount === 1 ? 'conta em atraso' : 'contas em atraso'}`
+                              : `${dueTodayCount} ${dueTodayCount === 1 ? 'conta vence hoje' : 'contas vencem hoje'}`}
+                        </p>
+                        <p className="tabular-nums opacity-85">
+                          Total pendente urgente: {formatCurrency(urgentUnpaidCents)}
+                        </p>
+                      </div>
+                    </div>
+
+                    {typeFilter !== 'unpaid' && (
+                      <button
+                        type="button"
+                        onClick={() => setTypeFilter('unpaid')}
+                        className={`rounded-xl px-3 py-1.5 text-xs font-semibold transition active:scale-95 ${
+                          overdueCount > 0
+                            ? 'bg-rose-500/20 hover:bg-rose-500/30'
+                            : 'bg-amber-500/20 hover:bg-amber-500/30'
+                        }`}
+                      >
+                        Ver a vencer
+                      </button>
+                    )}
+                  </div>
+                )}
 
                 {/* Responsive 2-Column Workspace on Desktop */}
                 <div className="grid grid-cols-1 gap-4 lg:grid-cols-12 lg:items-start lg:gap-6">
@@ -978,13 +1119,20 @@ export function App() {
                             )}
                           </div>
 
-                          {fixedCount > 0 && (
-                            <div className="inline-flex rounded-xl border border-zinc-200/80 bg-white p-1 dark:border-zinc-800/80 dark:bg-zinc-900/70">
+                          {(fixedCount > 0 || unpaidCount > 0) && (
+                            <div className="inline-flex flex-wrap rounded-xl border border-zinc-200/80 bg-white p-1 dark:border-zinc-800/80 dark:bg-zinc-900/70">
                               {(
                                 [
                                   { id: 'all', label: 'Todos' },
-                                  { id: 'fixed', label: 'Fixos' },
-                                  { id: 'variable', label: 'Variáveis' },
+                                  ...(unpaidCount > 0
+                                    ? [{ id: 'unpaid' as const, label: `A vencer (${unpaidCount})` }]
+                                    : []),
+                                  ...(fixedCount > 0
+                                    ? [
+                                        { id: 'fixed' as const, label: 'Fixos' },
+                                        { id: 'variable' as const, label: 'Variáveis' },
+                                      ]
+                                    : []),
                                 ] as const
                               ).map((option) => (
                                 <button
@@ -1088,45 +1236,114 @@ export function App() {
                       ) : (
                         filteredExpenses.map((expense) => {
                           const cat = categoryById.get(expense.categoryId);
+                          const paid = isExpensePaid(expense);
+                          const daysUntilDue = diffIsoDays(todayIsoDate, expense.date);
+                          const isOverdue = !paid && daysUntilDue < 0;
+                          const isDueToday = !paid && daysUntilDue === 0;
+                          const isDueSoon = !paid && daysUntilDue > 0 && daysUntilDue <= 3;
+
                           return (
-                            <button
+                            <div
                               key={expense.id}
-                              type="button"
-                              onClick={() => openEditExpense(expense)}
-                              className="flex w-full items-center gap-3 rounded-2xl border border-zinc-200/80 bg-white px-3.5 py-3 text-left transition hover:border-zinc-300 hover:bg-zinc-50/70 active:scale-[0.995] dark:border-zinc-800/80 dark:bg-zinc-900/60 dark:hover:border-zinc-700 dark:hover:bg-zinc-900 lg:px-4 lg:py-3.5"
+                              className={`flex w-full items-center gap-2.5 rounded-2xl border bg-white px-3 py-2.5 transition dark:bg-zinc-900/60 lg:px-3.5 lg:py-3 ${
+                                isOverdue
+                                  ? 'border-rose-500/35 hover:border-rose-500/50'
+                                  : isDueToday
+                                    ? 'border-amber-500/35 hover:border-amber-500/50'
+                                    : 'border-zinc-200/80 hover:border-zinc-300 dark:border-zinc-800/80 dark:hover:border-zinc-700'
+                              }`}
                             >
-                              <span
-                                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-white"
-                                style={{ backgroundColor: cat?.color ?? '#71717a' }}
+                              <button
+                                type="button"
+                                onClick={() => void handleToggleExpensePaid(expense)}
+                                aria-label={
+                                  paid
+                                    ? `Marcar ${expense.description} como a vencer`
+                                    : `Marcar ${expense.description} como pago`
+                                }
+                                title={paid ? 'Pago (clique para marcar a vencer)' : 'Marcar como pago'}
+                                className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full border transition active:scale-90 ${
+                                  paid
+                                    ? 'border-blue-600 bg-blue-600 text-white hover:bg-blue-500'
+                                    : isOverdue
+                                      ? 'border-rose-500 bg-rose-500/10 text-transparent hover:border-rose-400 hover:text-rose-500/70'
+                                      : isDueToday
+                                        ? 'border-amber-500 bg-amber-500/10 text-transparent hover:border-amber-400 hover:text-amber-500/70'
+                                        : 'border-zinc-300 bg-transparent text-transparent hover:border-blue-500 hover:text-blue-500/60 dark:border-zinc-700 dark:hover:border-blue-400'
+                                }`}
                               >
-                                <CategoryIcon name={cat?.icon ?? 'tag'} className="h-4 w-4" />
-                              </span>
+                                <Check className="h-3.5 w-3.5 stroke-[3]" />
+                              </button>
 
-                              <div className="min-w-0 flex-1">
-                                <div className="flex items-center gap-1.5">
-                                  <p className="truncate text-sm font-medium text-zinc-900 dark:text-zinc-100">
-                                    {expense.description}
+                              <button
+                                type="button"
+                                onClick={() => openEditExpense(expense)}
+                                className="flex min-w-0 flex-1 items-center gap-3 text-left"
+                              >
+                                <span
+                                  className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-white transition ${
+                                    paid ? 'opacity-80' : ''
+                                  }`}
+                                  style={{ backgroundColor: cat?.color ?? '#71717a' }}
+                                >
+                                  <CategoryIcon name={cat?.icon ?? 'tag'} className="h-4 w-4" />
+                                </span>
+
+                                <div className="min-w-0 flex-1">
+                                  <div className="flex flex-wrap items-center gap-1.5">
+                                    <p
+                                      className={`truncate text-sm font-medium ${
+                                        paid
+                                          ? 'text-zinc-600 dark:text-zinc-300'
+                                          : 'text-zinc-950 dark:text-zinc-50'
+                                      }`}
+                                    >
+                                      {expense.description}
+                                    </p>
+                                    {expense.isFixed && (
+                                      <span className="inline-flex shrink-0 items-center gap-0.5 rounded-full bg-blue-500/15 px-1.5 py-0.5 text-[10px] font-semibold text-blue-600 dark:text-blue-400">
+                                        <Repeat className="h-2.5 w-2.5" />
+                                        {expense.installmentNumber && expense.totalInstallments
+                                          ? `${expense.installmentNumber}/${expense.totalInstallments}`
+                                          : 'Fixo'}
+                                      </span>
+                                    )}
+                                    {isOverdue && (
+                                      <span className="inline-flex shrink-0 items-center rounded-full bg-rose-500/15 px-1.5 py-0.5 text-[10px] font-semibold text-rose-600 dark:text-rose-400">
+                                        Atrasado
+                                      </span>
+                                    )}
+                                    {isDueToday && (
+                                      <span className="inline-flex shrink-0 items-center rounded-full bg-amber-500/15 px-1.5 py-0.5 text-[10px] font-semibold text-amber-600 dark:text-amber-400">
+                                        Vence hoje
+                                      </span>
+                                    )}
+                                    {isDueSoon && (
+                                      <span className="inline-flex shrink-0 items-center rounded-full bg-zinc-200/80 px-1.5 py-0.5 text-[10px] font-medium text-zinc-700 dark:bg-zinc-800 dark:text-zinc-300">
+                                        {daysUntilDue === 1
+                                          ? 'Amanhã'
+                                          : `Em ${daysUntilDue} dias`}
+                                      </span>
+                                    )}
+                                  </div>
+                                  <p className="text-xs text-zinc-500 dark:text-zinc-400">
+                                    {cat?.name ?? 'Sem categoria'} ·{' '}
+                                    {expense.isFixed || !paid ? 'Venc. ' : ''}
+                                    {formatDayLabel(expense.date)}
                                   </p>
-                                  {expense.isFixed && (
-                                    <span className="inline-flex shrink-0 items-center gap-0.5 rounded-full bg-blue-500/15 px-1.5 py-0.5 text-[10px] font-semibold text-blue-600 dark:text-blue-400">
-                                      <Repeat className="h-2.5 w-2.5" />
-                                      {expense.installmentNumber && expense.totalInstallments
-                                        ? `${expense.installmentNumber}/${expense.totalInstallments}`
-                                        : 'Fixo'}
-                                    </span>
-                                  )}
                                 </div>
-                                <p className="text-xs text-zinc-500 dark:text-zinc-400">
-                                  {cat?.name ?? 'Sem categoria'} ·{' '}
-                                  {expense.isFixed ? 'Venc. ' : ''}
-                                  {formatDayLabel(expense.date)}
-                                </p>
-                              </div>
 
-                              <span className="tabular-nums shrink-0 text-sm font-semibold text-zinc-900 dark:text-zinc-100 lg:text-base">
-                                {formatCurrency(expense.amountCents)}
-                              </span>
-                            </button>
+                                <span
+                                  className={`tabular-nums shrink-0 text-sm font-semibold lg:text-base ${
+                                    paid
+                                      ? 'text-zinc-500 dark:text-zinc-400'
+                                      : 'text-zinc-950 dark:text-zinc-50'
+                                  }`}
+                                >
+                                  {formatCurrency(expense.amountCents)}
+                                </span>
+                              </button>
+                            </div>
                           );
                         })
                       )}

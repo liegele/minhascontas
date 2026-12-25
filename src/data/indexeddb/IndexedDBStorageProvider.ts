@@ -131,6 +131,7 @@ class IndexedDBExpenseRepository implements ExpenseRepository {
 
   async create(input: CreateExpenseInput): Promise<Expense> {
     const now = new Date().toISOString();
+    const paid = input.paid ?? !(input.isFixed ?? false);
     const expense: Expense = {
       id: createEntityId(),
       amountCents: Math.max(0, Math.round(input.amountCents)),
@@ -142,6 +143,8 @@ class IndexedDBExpenseRepository implements ExpenseRepository {
       recurringId: input.recurringId ?? null,
       installmentNumber: input.installmentNumber ?? null,
       totalInstallments: input.totalInstallments ?? null,
+      paid,
+      paidAt: paid ? now : null,
       createdAt: now,
       updatedAt: now,
       deletedAt: null,
@@ -155,7 +158,16 @@ class IndexedDBExpenseRepository implements ExpenseRepository {
     const existing = await db.expenses.get(id);
     if (!existing || existing.deletedAt !== null) return undefined;
 
+    const now = new Date().toISOString();
     const nextDate = input.date ?? existing.date;
+    const nextPaid = input.paid !== undefined ? input.paid : existing.paid;
+    const nextPaidAt =
+      input.paid !== undefined
+        ? input.paid
+          ? existing.paidAt ?? now
+          : null
+        : existing.paidAt ?? null;
+
     const updated: Expense = {
       ...existing,
       ...input,
@@ -167,7 +179,9 @@ class IndexedDBExpenseRepository implements ExpenseRepository {
         input.description !== undefined ? input.description.trim() : existing.description,
       date: nextDate,
       monthKey: getMonthKeyFromDate(nextDate),
-      updatedAt: new Date().toISOString(),
+      paid: nextPaid,
+      paidAt: nextPaidAt,
+      updatedAt: now,
       syncStatus: existing.syncStatus === 'synced' ? 'pending' : existing.syncStatus,
     };
     await db.expenses.put(updated);
@@ -235,6 +249,7 @@ class IndexedDBRecurringExpenseRepository implements RecurringExpenseRepository 
       syncStatus: 'local',
     };
 
+    const initialPaid = input.paid ?? false;
     const initialExpense: Expense = {
       id: createEntityId(),
       amountCents: rule.amountCents,
@@ -246,6 +261,8 @@ class IndexedDBRecurringExpenseRepository implements RecurringExpenseRepository 
       recurringId: rule.id,
       installmentNumber: totalInstallments !== null ? 1 : null,
       totalInstallments,
+      paid: initialPaid,
+      paidAt: initialPaid ? now : null,
       createdAt: now,
       updatedAt: now,
       deletedAt: null,
@@ -290,6 +307,7 @@ class IndexedDBRecurringExpenseRepository implements RecurringExpenseRepository 
       syncStatus: 'local',
     };
 
+    const nextPaid = input.paid !== undefined ? input.paid : existing.paid ?? false;
     const updatedExpense: Expense = {
       ...existing,
       amountCents: rule.amountCents,
@@ -301,6 +319,8 @@ class IndexedDBRecurringExpenseRepository implements RecurringExpenseRepository 
       recurringId: rule.id,
       installmentNumber: totalInstallments !== null ? 1 : null,
       totalInstallments,
+      paid: nextPaid,
+      paidAt: nextPaid ? existing.paidAt ?? now : null,
       updatedAt: now,
       syncStatus: existing.syncStatus === 'synced' ? 'pending' : existing.syncStatus,
     };
@@ -331,6 +351,14 @@ class IndexedDBRecurringExpenseRepository implements RecurringExpenseRepository 
       input.description !== undefined ? input.description.trim() : existing.description;
     const nextCategoryId = input.categoryId ?? existing.categoryId;
 
+    const nextPaid = input.paid !== undefined ? input.paid : existing.paid;
+    const nextPaidAt =
+      input.paid !== undefined
+        ? input.paid
+          ? existing.paidAt ?? now
+          : null
+        : existing.paidAt ?? null;
+
     if (scope === 'single' || !existing.recurringId) {
       await db.expenses.put({
         ...existing,
@@ -339,6 +367,8 @@ class IndexedDBRecurringExpenseRepository implements RecurringExpenseRepository 
         categoryId: nextCategoryId,
         date: nextDate,
         monthKey: getMonthKeyFromDate(nextDate),
+        paid: nextPaid,
+        paidAt: nextPaidAt,
         updatedAt: now,
         syncStatus: existing.syncStatus === 'synced' ? 'pending' : existing.syncStatus,
       });
@@ -391,6 +421,8 @@ class IndexedDBRecurringExpenseRepository implements RecurringExpenseRepository 
         monthKey: nextMonthKey,
         installmentNumber,
         totalInstallments: nextTotalInstallments,
+        paid: nextPaid,
+        paidAt: nextPaidAt,
         updatedAt: now,
         syncStatus: existing.syncStatus === 'synced' ? 'pending' : existing.syncStatus,
       });
@@ -553,6 +585,8 @@ class IndexedDBRecurringExpenseRepository implements RecurringExpenseRepository 
               recurringId: rule.id,
               installmentNumber,
               totalInstallments: rule.totalInstallments,
+              paid: false,
+              paidAt: null,
               createdAt: now,
               updatedAt: now,
               deletedAt: null,

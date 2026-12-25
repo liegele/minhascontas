@@ -120,3 +120,15 @@ export function formatDayLabel(isoDate: string): string {
     .format(date)
     .replace('.', '');
 }
+
+/**
+ * Difference in calendar days between two YYYY-MM-DD local dates (target - base).
+ * Negative = overdue, 0 = today, positive = days remaining.
+ */
+export function diffIsoDays(baseIsoDate: string, targetIsoDate: string): number {
+  const [by, bm, bd] = baseIsoDate.split('-').map(Number);
+  const [ty, tm, td] = targetIsoDate.split('-').map(Number);
+  const baseUtc = Date.UTC(by, bm - 1, bd);
+  const targetUtc = Date.UTC(ty, tm - 1, td);
+  return Math.round((targetUtc - baseUtc) / 86_400_000);
+}

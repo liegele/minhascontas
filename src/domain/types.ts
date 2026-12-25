@@ -52,7 +52,7 @@ export interface Expense extends BaseEntity {
   amountCents: number;
   description: string;
   categoryId: EntityId;
-  /** ISO local date: YYYY-MM-DD */
+  /** ISO local date (due date / transaction date): YYYY-MM-DD */
   date: string;
   /** Indexed month key for fast monthly queries: YYYY-MM */
   monthKey: string;
@@ -64,6 +64,15 @@ export interface Expense extends BaseEntity {
   installmentNumber?: number | null;
   /** Total installments when generated from a finite recurring rule. */
   totalInstallments?: number | null;
+  /** Whether this expense has been paid. Defaults to true for variable, false for fixed. */
+  paid?: boolean;
+  /** ISO timestamp when marked as paid, or null if unpaid. */
+  paidAt?: string | null;
+}
+
+export function isExpensePaid(expense: Pick<Expense, 'paid' | 'isFixed'>): boolean {
+  if (typeof expense.paid === 'boolean') return expense.paid;
+  return !expense.isFixed;
 }
 
 export type RecurringEditScope = 'single' | 'future';
@@ -90,6 +99,7 @@ export interface CreateExpenseInput {
   recurringId?: EntityId | null;
   installmentNumber?: number | null;
   totalInstallments?: number | null;
+  paid?: boolean;
 }
 
 export interface UpdateExpenseInput {
@@ -101,6 +111,7 @@ export interface UpdateExpenseInput {
   recurringId?: EntityId | null;
   installmentNumber?: number | null;
   totalInstallments?: number | null;
+  paid?: boolean;
 }
 
 export interface CreateRecurringExpenseInput {
@@ -110,6 +121,7 @@ export interface CreateRecurringExpenseInput {
   date: string;
   /** Optional finite number of months (>= 2); null/undefined for indefinite. */
   repeatMonths?: number | null;
+  paid?: boolean;
 }
 
 export interface BackupPayload {

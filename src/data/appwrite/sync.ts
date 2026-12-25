@@ -1,4 +1,5 @@
 import {
+  AppwriteException,
   Channel,
   Permission,
   Query,
@@ -8,7 +9,13 @@ import {
   type RealtimeSubscription,
 } from 'appwrite';
 import { db } from '@/data/indexeddb/db';
-import type { Category, CategoryIconName, Expense, RecurringExpense } from '@/domain/types';
+import {
+  isExpensePaid,
+  type Category,
+  type CategoryIconName,
+  type Expense,
+  type RecurringExpense,
+} from '@/domain/types';
 import {
   appwriteConfig,
   getAppwriteRealtime,
@@ -56,6 +63,8 @@ type ExpenseRow = Models.Row & {
   recurringId: string | null;
   installmentNumber: number | null;
   totalInstallments: number | null;
+  paid?: boolean | null;
+  paidAt?: string | null;
   createdAt: string;
   updatedAt: string;
   deletedAt: string | null;
@@ -129,6 +138,7 @@ function rowToRecurring(row: RecurringExpenseRow): RecurringExpense {
 }
 
 function rowToExpense(row: ExpenseRow): Expense {
+  const isFixed = Boolean(row.isFixed);
   return {
     id: row.$id,
     amountCents: row.amountCents,
@@ -136,10 +146,12 @@ function rowToExpense(row: ExpenseRow): Expense {
     categoryId: row.categoryId,
     date: row.date,
     monthKey: row.monthKey,
-    isFixed: Boolean(row.isFixed),
+    isFixed,
     recurringId: row.recurringId ?? null,
     installmentNumber: row.installmentNumber ?? null,
     totalInstallments: row.totalInstallments ?? null,
+    paid: typeof row.paid === 'boolean' ? row.paid : !isFixed,
+    paidAt: row.paidAt ?? null,
     createdAt: row.createdAt || row.$createdAt,
     updatedAt: row.updatedAt || row.$updatedAt,
     deletedAt: row.deletedAt ?? null,
@@ -339,27 +351,59 @@ async function runSync(userId: string): Promise<SyncResult> {
     pushed += 1;
   }
 
+  let missingPaidColumns = false;
+
   for (const exp of unsyncedExps) {
-    await tablesDB.upsertRow({
-      databaseId: appwriteConfig.databaseId,
-      tableId: appwriteConfig.tables.expenses,
-      rowId: exp.id,
-      data: {
-        amountCents: exp.amountCents,
-        description: exp.description,
-        categoryId: exp.categoryId,
-        date: exp.date,
-        monthKey: exp.monthKey,
-        isFixed: Boolean(exp.isFixed),
-        recurringId: exp.recurringId ?? null,
-        installmentNumber: exp.installmentNumber ?? null,
-        totalInstallments: exp.totalInstallments ?? null,
-        createdAt: exp.createdAt,
-        updatedAt: exp.updatedAt,
-        deletedAt: exp.deletedAt,
-      },
-      permissions,
-    });
+    const baseData = {
+      amountCents: exp.amountCents,
+      description: exp.description,
+      categoryId: exp.categoryId,
+      date: exp.date,
+      monthKey: exp.monthKey,
+      isFixed: Boolean(exp.isFixed),
+      recurringId: exp.recurringId ?? null,
+      installmentNumber: exp.installmentNumber ?? null,
+      totalInstallments: exp.totalInstallments ?? null,
+      createdAt: exp.createdAt,
+      updatedAt: exp.updatedAt,
+      deletedAt: exp.deletedAt,
+    };
+
+    const fullData = {
+      ...baseData,
+      paid: isExpensePaid(exp),
+      paidAt: exp.paidAt ?? null,
+    };
+
+    try {
+      await tablesDB.upsertRow({
+        databaseId: appwriteConfig.databaseId,
+        tableId: appwriteConfig.tables.expenses,
+        rowId: exp.id,
+        data: missingPaidColumns ? baseData : fullData,
+        permissions,
+      });
+    } catch (err) {
+      if (
+        !missingPaidColumns &&
+        err instanceof AppwriteException &&
+        err.code === 400 &&
+        /paid/i.test(err.message)
+      ) {
+        // Fallback if the user hasn't added the optional 'paid'/'paidAt' columns in Appwrite yet.
+        missingPaidColumns = true;
+        await tablesDB.upsertRow({
+          databaseId: appwriteConfig.databaseId,
+          tableId: appwriteConfig.tables.expenses,
+          rowId: exp.id,
+          data: baseData,
+          permissions,
+        });
+      } else {
+        throw err;
+      }
+    }
+
     await db.expenses.update(exp.id, { syncStatus: 'synced' });
     pushed += 1;
   }

@@ -203,6 +203,8 @@ async function main() {
   await ensureColumn(EXPENSES_TABLE_ID, 'varchar', { key: 'recurringId', size: 36, required: false });
   await ensureColumn(EXPENSES_TABLE_ID, 'integer', { key: 'installmentNumber', required: false });
   await ensureColumn(EXPENSES_TABLE_ID, 'integer', { key: 'totalInstallments', required: false });
+  await ensureColumn(EXPENSES_TABLE_ID, 'boolean', { key: 'paid', required: false });
+  await ensureColumn(EXPENSES_TABLE_ID, 'varchar', { key: 'paidAt', size: 40, required: false });
   await ensureColumn(EXPENSES_TABLE_ID, 'varchar', { key: 'createdAt', size: 40, required: true });
   await ensureColumn(EXPENSES_TABLE_ID, 'varchar', { key: 'updatedAt', size: 40, required: true });
   await ensureColumn(EXPENSES_TABLE_ID, 'varchar', { key: 'deletedAt', size: 40, required: false });

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { Repeat, Trash2, X } from 'lucide-react';
-import type { Category, Expense, RecurringEditScope } from '@/domain/types';
+import { CheckCircle2, Clock, Repeat, Trash2, X } from 'lucide-react';
+import { isExpensePaid, type Category, type Expense, type RecurringEditScope } from '@/domain/types';
 import {
   formatCentsForInput,
   formatShortMonthYear,
@@ -20,6 +20,7 @@ export interface ExpenseModalSubmitPayload {
   date: string;
   isFixed: boolean;
   repeatMonths: number | null;
+  paid: boolean;
   editScope: RecurringEditScope;
 }
 
@@ -56,6 +57,8 @@ export function ExpenseModal({
   const [isFixed, setIsFixed] = useState(false);
   const [hasEndLimit, setHasEndLimit] = useState(false);
   const [repeatMonths, setRepeatMonths] = useState(12);
+  const [paid, setPaid] = useState(true);
+  const [paidTouched, setPaidTouched] = useState(false);
   const [editScope, setEditScope] = useState<RecurringEditScope>('single');
   const [submitting, setSubmitting] = useState(false);
   const amountInputRef = useRef<HTMLInputElement>(null);
@@ -77,6 +80,8 @@ export function ExpenseModal({
         editingExpense.totalInstallments >= 2;
       setHasEndLimit(finite);
       setRepeatMonths(finite ? (editingExpense.totalInstallments ?? 12) : 12);
+      setPaid(isExpensePaid(editingExpense));
+      setPaidTouched(true);
       setEditScope('single');
     } else {
       setAmountCents(0);
@@ -86,6 +91,8 @@ export function ExpenseModal({
       setIsFixed(false);
       setHasEndLimit(false);
       setRepeatMonths(12);
+      setPaid(true);
+      setPaidTouched(false);
       setEditScope('single');
     }
 
@@ -134,6 +141,7 @@ export function ExpenseModal({
         date,
         isFixed,
         repeatMonths: isFixed && hasEndLimit ? Math.min(120, Math.max(2, repeatMonths)) : null,
+        paid,
         editScope,
       });
       onClose();
@@ -276,6 +284,45 @@ export function ExpenseModal({
             </div>
           </div>
 
+          {/* Payment Status */}
+          <div>
+            <span className="mb-1.5 block text-xs font-medium text-zinc-500 dark:text-zinc-400">
+              Status de pagamento
+            </span>
+            <div className="grid grid-cols-2 gap-1.5 rounded-xl bg-zinc-200/60 p-1 dark:bg-zinc-900">
+              <button
+                type="button"
+                onClick={() => {
+                  setPaid(true);
+                  setPaidTouched(true);
+                }}
+                className={`flex items-center justify-center gap-1.5 rounded-lg py-2 text-xs font-medium transition ${
+                  paid
+                    ? 'bg-white text-zinc-900 shadow-xs dark:bg-zinc-800 dark:text-zinc-100'
+                    : 'text-zinc-600 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-200'
+                }`}
+              >
+                <CheckCircle2 className={`h-3.5 w-3.5 ${paid ? 'text-blue-500' : ''}`} />
+                Pago
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setPaid(false);
+                  setPaidTouched(true);
+                }}
+                className={`flex items-center justify-center gap-1.5 rounded-lg py-2 text-xs font-medium transition ${
+                  !paid
+                    ? 'bg-white text-zinc-900 shadow-xs dark:bg-zinc-800 dark:text-zinc-100'
+                    : 'text-zinc-600 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-200'
+                }`}
+              >
+                <Clock className={`h-3.5 w-3.5 ${!paid ? 'text-amber-500' : ''}`} />
+                A vencer
+              </button>
+            </div>
+          </div>
+
           {/* Fixed Expense Toggle (Create or Convert non-fixed expense) */}
           {!isEditingRecurring ? (
             <div className="rounded-2xl border border-zinc-200 bg-zinc-50/80 p-3.5 dark:border-zinc-800 dark:bg-zinc-900/70">
@@ -307,7 +354,13 @@ export function ExpenseModal({
                   role="switch"
                   aria-checked={isFixed}
                   aria-label="Ativar gasto fixo mensal"
-                  onClick={() => setIsFixed((prev) => !prev)}
+                  onClick={() => {
+                    const nextFixed = !isFixed;
+                    setIsFixed(nextFixed);
+                    if (!paidTouched) {
+                      setPaid(!nextFixed);
+                    }
+                  }}
                   className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors ${
                     isFixed ? 'bg-blue-600' : 'bg-zinc-300 dark:bg-zinc-700'
                   }`}
