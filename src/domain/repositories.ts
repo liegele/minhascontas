@@ -1,5 +1,4 @@
 import type {
-  BackupPayload,
   Category,
   CreateCategoryInput,
   CreateExpenseInput,
@@ -64,8 +63,4 @@ export interface StorageProvider {
   readonly categories: CategoryRepository;
   readonly expenses: ExpenseRepository;
   readonly recurring: RecurringExpenseRepository;
-  exportBackup(): Promise<BackupPayload>;
-  importBackup(
-    payload: BackupPayload,
-  ): Promise<{ categories: number; expenses: number; recurringExpenses: number }>;
 }

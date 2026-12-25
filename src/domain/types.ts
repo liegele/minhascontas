@@ -123,11 +123,3 @@ export interface CreateRecurringExpenseInput {
   repeatMonths?: number | null;
   paid?: boolean;
 }
-
-export interface BackupPayload {
-  version: 1 | 2;
-  exportedAt: string;
-  categories: Category[];
-  expenses: Expense[];
-  recurringExpenses?: RecurringExpense[];
-}

@@ -5,7 +5,6 @@ import type {
   StorageProvider,
 } from '@/domain/repositories';
 import type {
-  BackupPayload,
   Category,
   CreateCategoryInput,
   CreateExpenseInput,
@@ -615,49 +614,4 @@ export class IndexedDBStorageProvider implements StorageProvider {
   readonly categories: CategoryRepository = new IndexedDBCategoryRepository();
   readonly expenses: ExpenseRepository = new IndexedDBExpenseRepository();
   readonly recurring: RecurringExpenseRepository = new IndexedDBRecurringExpenseRepository();
-
-  async exportBackup(): Promise<BackupPayload> {
-    const [categories, expenses, recurringExpenses] = await Promise.all([
-      db.categories.toArray(),
-      db.expenses.toArray(),
-      db.recurringExpenses.toArray(),
-    ]);
-    return {
-      version: 2,
-      exportedAt: new Date().toISOString(),
-      categories,
-      expenses,
-      recurringExpenses,
-    };
-  }
-
-  async importBackup(
-    payload: BackupPayload,
-  ): Promise<{ categories: number; expenses: number; recurringExpenses: number }> {
-    if (
-      (payload.version !== 1 && payload.version !== 2) ||
-      !Array.isArray(payload.categories) ||
-      !Array.isArray(payload.expenses)
-    ) {
-      throw new Error('Formato de backup inválido.');
-    }
-
-    const recurringList = Array.isArray(payload.recurringExpenses)
-      ? payload.recurringExpenses
-      : [];
-
-    await db.transaction('rw', db.categories, db.expenses, db.recurringExpenses, async () => {
-      await db.categories.bulkPut(payload.categories);
-      await db.expenses.bulkPut(payload.expenses);
-      if (recurringList.length > 0) {
-        await db.recurringExpenses.bulkPut(recurringList);
-      }
-    });
-
-    return {
-      categories: payload.categories.length,
-      expenses: payload.expenses.length,
-      recurringExpenses: recurringList.length,
-    };
-  }
 }

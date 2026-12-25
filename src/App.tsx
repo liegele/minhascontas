@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import {
   AlertCircle,
@@ -9,7 +9,6 @@ import {
   Clock,
   Cloud,
   CloudOff,
-  Download,
   Moon,
   Plus,
   ReceiptText,
@@ -20,7 +19,6 @@ import {
   Tag,
   TrendingDown,
   TrendingUp,
-  Upload,
   X,
 } from 'lucide-react';
 import { db, storage } from '@/data';
@@ -33,7 +31,6 @@ import {
 } from '@/data/appwrite';
 import {
   isExpensePaid,
-  type BackupPayload,
   type Category,
   type CategoryIconName,
   type Expense,
@@ -75,7 +72,7 @@ const TAB_META: Record<ActiveTab, { label: string; subtitle: string }> = {
   },
   categories: {
     label: 'Categorias',
-    subtitle: 'Personalize suas categorias e faça backup dos dados locais',
+    subtitle: 'Personalize o nome, cor e ícone das suas categorias',
   },
 };
 
@@ -100,7 +97,6 @@ export function App() {
   const [lastSyncedAt, setLastSyncedAt] = useState<string | null>(null);
 
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
-  const importInputRef = useRef<HTMLInputElement>(null);
 
   const runCloudSync = useCallback(
     async (userId: string, showSuccessToast = false) => {
@@ -582,38 +578,6 @@ export function App() {
     setStatusMessage('Categoria removida.');
   }
 
-  async function handleExportBackup() {
-    const payload = await storage.exportBackup();
-    const blob = new Blob([JSON.stringify(payload, null, 2)], {
-      type: 'application/json',
-    });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = `minhascontas-backup-${selectedMonthKey}.json`;
-    link.click();
-    URL.revokeObjectURL(url);
-    setStatusMessage('Backup exportado em JSON.');
-  }
-
-  async function handleImportBackup(e: React.ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    try {
-      const text = await file.text();
-      const parsed = JSON.parse(text) as BackupPayload;
-      const result = await storage.importBackup(parsed);
-      await storage.recurring.materializeForMonths(getLastNMonthKeys(selectedMonthKey, 6));
-      setStatusMessage(
-        `Backup importado: ${result.expenses} gastos, ${result.categories} categorias e ${result.recurringExpenses} fixos.`,
-      );
-    } catch {
-      setStatusMessage('Não foi possível importar o arquivo selecionado.');
-    } finally {
-      e.target.value = '';
-    }
-  }
-
   const navItems: { id: ActiveTab; label: string; icon: typeof ReceiptText }[] = [
     { id: 'overview', label: 'Gastos', icon: ReceiptText },
     { id: 'charts', label: 'Gráficos', icon: BarChart3 },
@@ -850,15 +814,6 @@ export function App() {
               {theme === 'dark' ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
               {theme === 'dark' ? 'Modo claro' : 'Modo escuro'}
             </span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => void handleExportBackup()}
-            className="flex w-full items-center gap-2.5 rounded-2xl px-3.5 py-2.5 text-xs font-medium text-zinc-600 transition hover:bg-zinc-100 hover:text-zinc-950 dark:text-zinc-400 dark:hover:bg-elevated-dark dark:hover:text-zinc-100"
-          >
-            <Download className="h-4 w-4" />
-            Exportar backup JSON
           </button>
         </div>
       </aside>
@@ -1460,52 +1415,6 @@ export function App() {
                     );
                   })}
                 </div>
-
-                <section className="max-w-xl rounded-3xl border border-zinc-200/80 bg-white p-5 dark:border-line-dark dark:bg-surface-dark">
-                  <div className="flex items-center justify-between gap-2">
-                    <h3 className="text-xs font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
-                      Nuvem & Backup local
-                    </h3>
-                    <button
-                      type="button"
-                      onClick={() => setAccountModalOpen(true)}
-                      className="inline-flex items-center gap-1.5 text-xs font-medium text-blue-600 transition hover:underline dark:text-blue-400"
-                    >
-                      <Cloud className="h-3.5 w-3.5" />
-                      {authUser ? 'Gerenciar conta' : 'Conectar Appwrite'}
-                    </button>
-                  </div>
-                  <p className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">
-                    {authUser
-                      ? `Conectado como ${authUser.email}. Seus dados sincronizam automaticamente com o Appwrite Cloud e também ficam em cache offline.`
-                      : 'Seus dados ficam salvos localmente no IndexedDB. Conecte sua conta Appwrite para sincronizar entre dispositivos ou exporte um backup JSON.'}
-                  </p>
-                  <div className="mt-3.5 grid grid-cols-2 gap-2.5">
-                    <button
-                      type="button"
-                      onClick={() => void handleExportBackup()}
-                      className="flex items-center justify-center gap-2 rounded-xl border border-zinc-200 bg-zinc-50 px-3 py-2.5 text-xs font-medium text-zinc-800 transition hover:bg-zinc-100 active:scale-95 dark:border-line-dark dark:bg-canvas-dark dark:text-zinc-200 dark:hover:bg-elevated-dark"
-                    >
-                      <Download className="h-3.5 w-3.5" />
-                      Exportar JSON
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => importInputRef.current?.click()}
-                      className="flex items-center justify-center gap-2 rounded-xl border border-zinc-200 bg-zinc-50 px-3 py-2.5 text-xs font-medium text-zinc-800 transition hover:bg-zinc-100 active:scale-95 dark:border-line-dark dark:bg-canvas-dark dark:text-zinc-200 dark:hover:bg-elevated-dark"
-                    >
-                      <Upload className="h-3.5 w-3.5" />
-                      Importar JSON
-                    </button>
-                    <input
-                      ref={importInputRef}
-                      type="file"
-                      accept="application/json"
-                      onChange={(e) => void handleImportBackup(e)}
-                      className="hidden"
-                    />
-                  </div>
-                </section>
               </div>
             )}
           </main>
