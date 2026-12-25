@@ -65,8 +65,19 @@ export function ExpenseModal({
     const timer = window.setTimeout(() => {
       amountInputRef.current?.focus();
     }, 60);
-    return () => window.clearTimeout(timer);
-  }, [open, editingExpense, categories, selectedMonthKey]);
+
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key === 'Escape') {
+        onClose();
+      }
+    }
+    window.addEventListener('keydown', handleKeyDown);
+
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [open, editingExpense, categories, selectedMonthKey, onClose]);
 
   if (!open) return null;
 
@@ -108,7 +119,7 @@ export function ExpenseModal({
       onClick={onClose}
     >
       <div
-        className="w-full max-w-md rounded-t-3xl border border-zinc-200 bg-white p-5 shadow-2xl dark:border-zinc-800 dark:bg-zinc-950 sm:rounded-3xl"
+        className="w-full max-w-md rounded-t-3xl border border-zinc-200 bg-white p-5 shadow-2xl dark:border-zinc-800 dark:bg-zinc-950 sm:max-w-lg sm:rounded-3xl sm:p-6"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="mb-4 flex items-center justify-between">

@@ -15,7 +15,7 @@ import {
   formatShortMonthLabel,
   getLastNMonthKeys,
 } from '@/lib/format';
-import { CategoryIcon } from './CategoryIcon';
+import { CategoryBreakdownCard } from './CategoryBreakdownCard';
 
 interface ChartsViewProps {
   selectedMonthKey: string;
@@ -52,47 +52,31 @@ export function ChartsView({
         )
       : 0;
 
-  const totalMonthCents = monthExpenses.reduce((sum, e) => sum + e.amountCents, 0);
-  const categoryMap = new Map(categories.map((c) => [c.id, c]));
-  const totalsByCategory = new Map<string, number>();
-
-  for (const exp of monthExpenses) {
-    totalsByCategory.set(exp.categoryId, (totalsByCategory.get(exp.categoryId) ?? 0) + exp.amountCents);
-  }
-
-  const categoryBreakdown = Array.from(totalsByCategory.entries())
-    .map(([categoryId, amountCents]) => {
-      const cat = categoryMap.get(categoryId);
-      return {
-        categoryId,
-        name: cat?.name ?? 'Sem categoria',
-        color: cat?.color ?? '#71717a',
-        icon: cat?.icon ?? ('tag' as const),
-        amountCents,
-        percent: totalMonthCents > 0 ? Math.round((amountCents / totalMonthCents) * 100) : 0,
-      };
-    })
-    .sort((a, b) => b.amountCents - a.amountCents);
-
   return (
-    <div className="space-y-4">
-      <section className="rounded-3xl border border-zinc-200/80 bg-white p-4 dark:border-zinc-800/80 dark:bg-zinc-900/60">
-        <div className="mb-3 flex items-baseline justify-between">
+    <div className="grid grid-cols-1 gap-4 lg:grid-cols-12 lg:items-start lg:gap-6">
+      <section className="rounded-3xl border border-zinc-200/80 bg-white p-4 dark:border-zinc-800/80 dark:bg-zinc-900/60 lg:col-span-7 lg:p-6">
+        <div className="mb-4 flex items-baseline justify-between gap-2">
           <div>
-            <h2 className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">
-              Evolução (6 meses)
+            <h2 className="text-sm font-semibold text-zinc-900 dark:text-zinc-100 lg:text-base">
+              Evolução mensal (6 meses)
             </h2>
             <p className="text-xs text-zinc-500 dark:text-zinc-400">
               {averageCents > 0
-                ? `Média mensal: ${formatCurrency(averageCents)}`
+                ? `Média dos meses com lançamentos: ${formatCurrency(averageCents)}`
                 : 'Registre gastos para visualizar a tendência'}
             </p>
           </div>
+          {averageCents > 0 && (
+            <span className="hidden items-center gap-1.5 text-[11px] text-zinc-500 dark:text-zinc-400 sm:inline-flex">
+              <span className="h-0.5 w-3 border-t border-dashed border-zinc-500" />
+              Média
+            </span>
+          )}
         </div>
 
-        <div className="h-52 w-full">
+        <div className="h-56 w-full lg:h-72">
           <ResponsiveContainer width="100%" height="100%">
-            <BarChart data={monthlySeries} margin={{ top: 10, right: 4, left: -18, bottom: 0 }}>
+            <BarChart data={monthlySeries} margin={{ top: 10, right: 8, left: -14, bottom: 0 }}>
               <XAxis
                 dataKey="label"
                 axisLine={false}
@@ -114,9 +98,7 @@ export function ChartsView({
                   const item = payload[0].payload as (typeof monthlySeries)[number];
                   return (
                     <div className="rounded-xl border border-zinc-200 bg-white px-3 py-2 text-xs shadow-lg dark:border-zinc-800 dark:bg-zinc-950">
-                      <p className="font-medium text-zinc-500 dark:text-zinc-400">
-                        {item.label}
-                      </p>
+                      <p className="font-medium text-zinc-500 dark:text-zinc-400">{item.label}</p>
                       <p className="tabular-nums mt-0.5 text-sm font-semibold text-zinc-900 dark:text-zinc-100">
                         {formatCurrency(item.totalCents)}
                       </p>
@@ -132,7 +114,7 @@ export function ChartsView({
                   strokeOpacity={0.6}
                 />
               )}
-              <Bar dataKey="totalCents" radius={[8, 8, 4, 4]} maxBarSize={36}>
+              <Bar dataKey="totalCents" radius={[10, 10, 4, 4]} maxBarSize={44}>
                 {monthlySeries.map((entry) => (
                   <Cell
                     key={entry.monthKey}
@@ -146,60 +128,9 @@ export function ChartsView({
         </div>
       </section>
 
-      <section className="rounded-3xl border border-zinc-200/80 bg-white p-4 dark:border-zinc-800/80 dark:bg-zinc-900/60">
-        <div className="mb-3 flex items-baseline justify-between">
-          <h2 className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">
-            Por categoria no mês
-          </h2>
-          <span className="tabular-nums text-xs font-medium text-zinc-500 dark:text-zinc-400">
-            {formatCurrency(totalMonthCents)}
-          </span>
-        </div>
-
-        {categoryBreakdown.length === 0 ? (
-          <p className="py-6 text-center text-xs text-zinc-500 dark:text-zinc-400">
-            Nenhum gasto lançado neste mês.
-          </p>
-        ) : (
-          <div className="space-y-3.5">
-            {categoryBreakdown.map((item) => (
-              <div key={item.categoryId} className="space-y-1.5">
-                <div className="flex items-center justify-between gap-2 text-sm">
-                  <div className="flex items-center gap-2 min-w-0">
-                    <span
-                      className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-white"
-                      style={{ backgroundColor: item.color }}
-                    >
-                      <CategoryIcon name={item.icon} className="h-3.5 w-3.5" />
-                    </span>
-                    <span className="truncate font-medium text-zinc-900 dark:text-zinc-100">
-                      {item.name}
-                    </span>
-                  </div>
-                  <div className="flex items-baseline gap-2 shrink-0">
-                    <span className="tabular-nums text-xs text-zinc-500 dark:text-zinc-400">
-                      {item.percent}%
-                    </span>
-                    <span className="tabular-nums font-semibold text-zinc-900 dark:text-zinc-100">
-                      {formatCurrency(item.amountCents)}
-                    </span>
-                  </div>
-                </div>
-
-                <div className="h-2 w-full overflow-hidden rounded-full bg-zinc-100 dark:bg-zinc-800">
-                  <div
-                    className="h-full rounded-full transition-all duration-300"
-                    style={{
-                      width: `${Math.max(item.percent, 3)}%`,
-                      backgroundColor: item.color,
-                    }}
-                  />
-                </div>
-              </div>
-            ))}
-          </div>
-        )}
-      </section>
+      <div className="lg:col-span-5">
+        <CategoryBreakdownCard monthExpenses={monthExpenses} categories={categories} />
+      </div>
     </div>
   );
 }
