@@ -22,23 +22,20 @@ PWA minimalista, responsivo (*mobile-first* + layout completo para PC) para cont
    - `minhascontas.liegele.dev`
    - `localhost` (para desenvolvimento local)
 3. Crie uma API Key temporária em **Overview → Integrations → API Keys** com permissão `databases.read`, `databases.write`, `collections.read`, `collections.write`, `attributes.read`, `attributes.write`, `indexes.read`, `indexes.write`.
-4. Rode o script automático de setup (usa Node 24 nativo, sem dependências extras):
+4. Rode o script automático de setup (usa Node 24 nativo, sem dependências extras). Se estiver reaproveitando um projeto/database existente do plano Free, passe o `APPWRITE_DATABASE_ID` existente e `APPWRITE_TABLE_PREFIX=mc_`:
 
 ```bash
 APPWRITE_ENDPOINT=https://cloud.appwrite.io/v1 \
 APPWRITE_PROJECT_ID=seu_project_id \
+APPWRITE_DATABASE_ID=id_do_database_existente \
+APPWRITE_TABLE_PREFIX=mc_ \
 APPWRITE_API_KEY=sua_api_key \
 node scripts/setup-appwrite.mjs
 ```
 
 > Use o endpoint exato da região do seu projeto no Appwrite Cloud (ex.: `https://nyc.cloud.appwrite.io/v1` ou `https://fra.cloud.appwrite.io/v1`). Após rodar o script, você pode apagar a API Key temporária.
 
-5. Adicione as variáveis de ambiente no **Netlify** (**Project configuration → Environment variables**) e faça um novo deploy:
-
-```env
-VITE_APPWRITE_ENDPOINT=https://cloud.appwrite.io/v1
-VITE_APPWRITE_PROJECT_ID=seu_project_id
-```
+5. Copie as variáveis `VITE_APPWRITE_*` exibidas ao final do script para o **Netlify** (**Project configuration → Environment variables**) e faça um novo deploy.
 
 ## Desenvolvimento local
 
