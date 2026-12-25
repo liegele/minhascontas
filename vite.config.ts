@@ -10,7 +10,13 @@ export default defineConfig({
     tailwindcss(),
     VitePWA({
       registerType: 'autoUpdate',
-      includeAssets: ['icons/icon.svg', 'icons/apple-touch-icon.png'],
+      includeAssets: [
+        'favicon.ico',
+        'icons/icon.svg',
+        'icons/favicon-16x16.png',
+        'icons/favicon-32x32.png',
+        'icons/apple-touch-icon.png',
+      ],
       manifest: {
         id: '/',
         name: 'Minhas Contas',
@@ -29,11 +35,25 @@ export default defineConfig({
             src: '/icons/pwa-192x192.png',
             sizes: '192x192',
             type: 'image/png',
+            purpose: 'any',
+          },
+          {
+            src: '/icons/pwa-384x384.png',
+            sizes: '384x384',
+            type: 'image/png',
+            purpose: 'any',
           },
           {
             src: '/icons/pwa-512x512.png',
             sizes: '512x512',
             type: 'image/png',
+            purpose: 'any',
+          },
+          {
+            src: '/icons/pwa-maskable-192x192.png',
+            sizes: '192x192',
+            type: 'image/png',
+            purpose: 'maskable',
           },
           {
             src: '/icons/pwa-maskable-512x512.png',
